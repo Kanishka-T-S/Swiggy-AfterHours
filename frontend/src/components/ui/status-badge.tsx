@@ -14,6 +14,7 @@ const statusToneMap: Record<string, BadgeTone> = {
   dispatched: "warning",
   paused: "warning",
   pending: "warning",
+  pending_payment: "warning",
   cancelled: "neutral",
   inactive: "neutral",
   expired: "neutral",

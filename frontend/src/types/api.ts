@@ -1,7 +1,12 @@
 export type MealType = "breakfast" | "lunch" | "dinner" | "snacks";
 export type FoodFormat = "ready_to_eat" | "ready_to_cook";
-export type DurationType = "weekly" | "monthly" | "custom";
-export type SubscriptionStatus = "active" | "paused" | "cancelled" | "expired";
+export type DurationType = "daily" | "weekly" | "monthly" | "custom";
+export type SubscriptionStatus =
+  | "active"
+  | "paused"
+  | "cancelled"
+  | "expired"
+  | "pending_payment";
 export type MealScheduleStatus = "scheduled" | "collected" | "cancelled" | "missed";
 export type BatchStatus =
   | "planned"
@@ -185,15 +190,22 @@ export interface Meal {
 
 export interface MealPlan {
   id: number;
+  vendor_id: number | null;
   name: string;
   description: string | null;
   duration_type: DurationType;
   duration_days: number;
   included_meal_types: MealType[];
   allowed_food_formats: FoodFormat[];
+  available_weekdays: number[];
+  daily_capacity: number | null;
+  max_subscribers: number | null;
   price: string;
   absence_credit_percentage: string;
   cutoff_hours_before_meal: number;
+  is_published: boolean;
+  valid_from: string | null;
+  valid_until: string | null;
   is_active: boolean;
   created_at: string;
   updated_at: string;
@@ -210,20 +222,36 @@ export interface MealPlanItem {
 export interface SubscriptionCreateRequest {
   meal_plan_id: number;
   selected_meal_types: MealType[];
+  selected_weekdays?: number[];
   preferred_food_format: FoodFormat;
   start_date: string;
+}
+
+export interface SubscriptionRenewRequest {
+  start_date?: string;
+  selected_meal_types?: MealType[];
+  selected_weekdays?: number[];
+  preferred_food_format?: FoodFormat;
+  require_payment?: boolean;
 }
 
 export interface Subscription {
   id: number;
   student_id: number;
+  vendor_id: number | null;
   meal_plan_id: number;
+  renewed_from_subscription_id: number | null;
   selected_meal_types: MealType[];
+  selected_weekdays: number[];
   preferred_food_format: FoodFormat;
   start_date: string;
   end_date: string;
   total_price: string;
   status: SubscriptionStatus;
+  payment_status: string;
+  paused_at: string | null;
+  cancelled_at: string | null;
+  expired_at: string | null;
   created_at: string;
   updated_at: string;
 }
