@@ -1,3 +1,4 @@
+from app.models.subscription import Subscription
 from tests.db_test_helper import DatabaseTestCase
 
 
@@ -155,3 +156,125 @@ class TestSubscriptionsAndSchedules(DatabaseTestCase):
         schedules = self.client.get("/api/v1/schedules/me", headers=s_headers).json()
         self.assertEqual(len(schedules), 7)
         self.assertTrue(all(s["meal_type"] == "lunch" for s in schedules))
+
+    def test_overlapping_active_subscriptions_rejected_and_non_overlapping_allowed(self):
+        plan, s_headers = self._setup_catalog_and_admin()
+
+        # 1. First subscription succeeds (2026-12-22 to 2026-12-28)
+        first = self.client.post(
+            "/api/v1/subscriptions",
+            json={
+                "meal_plan_id": plan["id"],
+                "selected_meal_types": ["lunch"],
+                "preferred_food_format": "ready_to_eat",
+                "start_date": "2026-12-22",
+            },
+            headers=s_headers,
+        )
+        self.assertEqual(first.status_code, 201, first.text)
+
+        # 2. Identical dates rejected (409)
+        identical = self.client.post(
+            "/api/v1/subscriptions",
+            json={
+                "meal_plan_id": plan["id"],
+                "selected_meal_types": ["breakfast"],
+                "preferred_food_format": "ready_to_eat",
+                "start_date": "2026-12-22",
+            },
+            headers=s_headers,
+        )
+        self.assertEqual(identical.status_code, 409)
+
+        # 3. Partially overlapping & boundary dates rejected (409)
+        for overlapping_start in ("2026-12-25", "2026-12-28", "2026-12-16"):
+            overlap = self.client.post(
+                "/api/v1/subscriptions",
+                json={
+                    "meal_plan_id": plan["id"],
+                    "selected_meal_types": ["lunch"],
+                    "preferred_food_format": "ready_to_eat",
+                    "start_date": overlapping_start,
+                },
+                headers=s_headers,
+            )
+            self.assertEqual(
+                overlap.status_code,
+                409,
+                f"Expected 409 for overlapping start_date={overlapping_start}",
+            )
+
+        # 4. Non-overlapping dates succeed (2026-12-29 to 2027-01-04)
+        non_overlap = self.client.post(
+            "/api/v1/subscriptions",
+            json={
+                "meal_plan_id": plan["id"],
+                "selected_meal_types": ["lunch"],
+                "preferred_food_format": "ready_to_eat",
+                "start_date": "2026-12-29",
+            },
+            headers=s_headers,
+        )
+        self.assertEqual(non_overlap.status_code, 201, non_overlap.text)
+
+    def test_cancelled_subscription_does_not_block_and_other_student_independent(self):
+        plan, s_headers = self._setup_catalog_and_admin()
+
+        first = self.client.post(
+            "/api/v1/subscriptions",
+            json={
+                "meal_plan_id": plan["id"],
+                "selected_meal_types": ["lunch"],
+                "preferred_food_format": "ready_to_eat",
+                "start_date": "2026-12-22",
+            },
+            headers=s_headers,
+        )
+        self.assertEqual(first.status_code, 201)
+        sub_id = first.json()["id"]
+
+        # Mark existing subscription cancelled
+        sub_obj = self.db.get(Subscription, sub_id)
+        sub_obj.status = "cancelled"
+        self.db.commit()
+
+        # Re-subscribing for identical dates now succeeds
+        resub = self.client.post(
+            "/api/v1/subscriptions",
+            json={
+                "meal_plan_id": plan["id"],
+                "selected_meal_types": ["lunch"],
+                "preferred_food_format": "ready_to_eat",
+                "start_date": "2026-12-22",
+            },
+            headers=s_headers,
+        )
+        self.assertEqual(resub.status_code, 201, resub.text)
+
+        # Second student can subscribe independently for identical dates
+        self.client.post(
+            "/api/v1/students/register",
+            json={
+                "registration_number": "24CS3002",
+                "name": "Arjun",
+                "email": "arjun@campus.edu",
+                "department": "ECE",
+                "year_of_study": 3,
+                "password": "StudentPass123",
+            },
+        )
+        s2_token = self.client.post(
+            "/api/v1/students/login",
+            json={"email": "arjun@campus.edu", "password": "StudentPass123"},
+        ).json()["access_token"]
+        s2_sub = self.client.post(
+            "/api/v1/subscriptions",
+            json={
+                "meal_plan_id": plan["id"],
+                "selected_meal_types": ["lunch"],
+                "preferred_food_format": "ready_to_eat",
+                "start_date": "2026-12-22",
+            },
+            headers={"Authorization": f"Bearer {s2_token}"},
+        )
+        self.assertEqual(s2_sub.status_code, 201, s2_sub.text)

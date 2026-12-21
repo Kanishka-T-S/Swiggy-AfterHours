@@ -171,6 +171,30 @@ def create_subscription(
         )
 
     end_date = payload.start_date + timedelta(days=plan.duration_days - 1)
+
+    # Lock the student's row to serialize concurrent subscription requests for the same student.
+    db.scalar(
+        select(Student.id).where(Student.id == student.id).with_for_update()
+    )
+
+    overlapping = db.scalar(
+        select(Subscription).where(
+            Subscription.student_id == student.id,
+            Subscription.status == "active",
+            Subscription.start_date <= end_date,
+            Subscription.end_date >= payload.start_date,
+        )
+    )
+    if overlapping is not None:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail=(
+                f"You already have an active subscription (#{overlapping.id}) "
+                f"overlapping {overlapping.start_date.isoformat()} to "
+                f"{overlapping.end_date.isoformat()}."
+            ),
+        )
+
     ratio = Decimal(len(payload.selected_meal_types)) / Decimal(
         len(plan.included_meal_types)
     )

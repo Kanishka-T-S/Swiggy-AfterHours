@@ -23,6 +23,9 @@ router = APIRouter(prefix="/subscriptions", tags=["Subscriptions"])
     "",
     response_model=SubscriptionResponse,
     status_code=status.HTTP_201_CREATED,
+    responses={
+        409: {"description": "Overlapping active subscription already exists for this student."}
+    },
 )
 def create_subscription_endpoint(
     payload: SubscriptionCreateRequest,
