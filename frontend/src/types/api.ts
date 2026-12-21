@@ -1,0 +1,348 @@
+export type MealType = "breakfast" | "lunch" | "dinner" | "snacks";
+export type FoodFormat = "ready_to_eat" | "ready_to_cook";
+export type DurationType = "weekly" | "monthly" | "custom";
+export type SubscriptionStatus = "active" | "paused" | "cancelled" | "expired";
+export type MealScheduleStatus = "scheduled" | "collected" | "cancelled" | "missed";
+export type BatchStatus =
+  | "planned"
+  | "preparing"
+  | "dispatched"
+  | "arrived_at_pickup"
+  | "completed";
+
+export interface Student {
+  id: number;
+  registration_number: string;
+  name: string;
+  email: string;
+  department: string;
+  year_of_study: number;
+  is_active: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface StudentRegisterRequest {
+  registration_number: string;
+  name: string;
+  email: string;
+  department: string;
+  year_of_study: number;
+  password: string;
+}
+
+export interface StudentLoginRequest {
+  email: string;
+  password: string;
+}
+
+export interface StudentProfileUpdate {
+  name?: string;
+  department?: string;
+  year_of_study?: number;
+}
+
+export interface StudentTokenResponse {
+  access_token: string;
+  token_type: string;
+  role: string;
+  student: Student;
+}
+
+export interface Vendor {
+  id: number;
+  name: string;
+  contact_person: string;
+  email: string;
+  phone: string;
+  food_category: string;
+  is_active: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface Meal {
+  id: number;
+  vendor_id: number;
+  name: string;
+  description: string | null;
+  meal_type: MealType;
+  food_format: FoodFormat;
+  price: string;
+  calories: number | null;
+  protein_grams: string | null;
+  is_available: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface MealPlan {
+  id: number;
+  name: string;
+  description: string | null;
+  duration_type: DurationType;
+  duration_days: number;
+  included_meal_types: MealType[];
+  allowed_food_formats: FoodFormat[];
+  price: string;
+  absence_credit_percentage: string;
+  cutoff_hours_before_meal: number;
+  is_active: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface MealPlanItem {
+  id: number;
+  meal_plan_id: number;
+  meal_id: number;
+  meal_type: MealType;
+  day_of_week: number | null;
+}
+
+export interface SubscriptionCreateRequest {
+  meal_plan_id: number;
+  selected_meal_types: MealType[];
+  preferred_food_format: FoodFormat;
+  start_date: string;
+}
+
+export interface Subscription {
+  id: number;
+  student_id: number;
+  meal_plan_id: number;
+  selected_meal_types: MealType[];
+  preferred_food_format: FoodFormat;
+  start_date: string;
+  end_date: string;
+  total_price: string;
+  status: SubscriptionStatus;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface MealSchedule {
+  id: number;
+  subscription_id: number;
+  student_id: number;
+  meal_id: number;
+  vendor_id: number;
+  scheduled_date: string;
+  meal_type: MealType;
+  scheduled_datetime: string;
+  cutoff_datetime: string;
+  unit_price: string;
+  status: MealScheduleStatus;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface ScheduleGenerationResponse {
+  subscription_id: number;
+  created_count: number;
+  total_schedules: number;
+}
+
+export interface AbsenceDeclareRequest {
+  meal_schedule_id: number;
+  reason?: string;
+}
+
+export interface MealAbsence {
+  id: number;
+  student_id: number;
+  meal_schedule_id: number;
+  reason: string | null;
+  declared_at: string;
+  credit_percentage: string;
+  credit_amount: string;
+  status: "credited" | "rejected";
+}
+
+export interface Wallet {
+  id: number;
+  student_id: number;
+  balance: string;
+  updated_at: string;
+}
+
+export interface WalletTransaction {
+  id: number;
+  wallet_id: number;
+  student_id: number;
+  transaction_type:
+    | "absence_credit"
+    | "meal_redemption"
+    | "subscription_debit"
+    | "refund"
+    | "admin_adjustment";
+  direction: "credit" | "debit";
+  amount: string;
+  balance_after: string;
+  reference_type: string | null;
+  reference_id: number | null;
+  idempotency_key: string;
+  description: string | null;
+  created_at: string;
+}
+
+export interface WalletRedeemMealRequest {
+  meal_id: number;
+  idempotency_key?: string;
+}
+
+export interface CollectionTokenCreateRequest {
+  meal_schedule_id: number;
+}
+
+export interface CollectionTokenResponse {
+  meal_schedule_id: number;
+  qr_token: string;
+  expires_at: string;
+}
+
+export interface CollectionVerifyRequest {
+  qr_token: string;
+}
+
+export interface CollectionVerifyResponse {
+  meal_schedule_id: number;
+  student_id: number;
+  meal_id: number;
+  vendor_id: number;
+  status: string;
+  collected_at: string;
+}
+
+export interface NutritionSummary {
+  total_calories: number | null;
+  total_protein_grams: string | null;
+  meals_with_nutrition_data: number;
+  meals_missing_nutrition_data: number;
+}
+
+export interface FoodWasteIndicators {
+  cancelled_in_advance_count: number;
+  missed_count: number;
+  estimated_meals_saved_via_absence: number;
+}
+
+export interface StudentFoodTrackerResponse {
+  upcoming_meals: MealSchedule[];
+  collected_meals: MealSchedule[];
+  missed_meals: MealSchedule[];
+  cancelled_meals: MealSchedule[];
+  absence_history: MealAbsence[];
+  wallet_balance: string;
+  wallet_transactions: WalletTransaction[];
+  weekly_collected_count: number;
+  monthly_collected_count: number;
+  total_meal_expenditure: string;
+  nutrition_summary: NutritionSummary;
+  food_waste_indicators: FoodWasteIndicators;
+}
+
+export interface MealFeedbackCreateRequest {
+  meal_schedule_id: number;
+  rating: number;
+  comment?: string;
+  quality_issue_reported?: boolean;
+  issue_category?: string;
+}
+
+export interface MealFeedback {
+  id: number;
+  student_id: number;
+  meal_schedule_id: number;
+  meal_id: number;
+  vendor_id: number;
+  rating: number;
+  comment: string | null;
+  quality_issue_reported: boolean;
+  issue_category: string | null;
+  created_at: string;
+}
+
+export interface MenuOption {
+  id: number;
+  poll_id: number;
+  meal_id: number | null;
+  option_name: string;
+  meal_type: MealType;
+}
+
+export interface MenuPoll {
+  id: number;
+  title: string;
+  description: string | null;
+  week_start_date: string;
+  voting_deadline: string;
+  is_active: boolean;
+  created_at: string;
+  options: MenuOption[];
+}
+
+export interface MenuVoteRequest {
+  option_id: number;
+}
+
+export interface MenuVoteResponse {
+  id: number;
+  poll_id: number;
+  option_id: number;
+  student_id: number;
+  created_at: string;
+}
+
+export interface PollOptionResult {
+  option_id: number;
+  option_name: string;
+  meal_type: MealType;
+  vote_count: number;
+}
+
+export interface PollResultsResponse {
+  poll_id: number;
+  title: string;
+  total_votes: number;
+  results: PollOptionResult[];
+}
+
+export interface MealSuggestionCreateRequest {
+  dish_name: string;
+  meal_type: MealType;
+  description?: string;
+}
+
+export interface MealSuggestion {
+  id: number;
+  student_id: number;
+  dish_name: string;
+  meal_type: MealType;
+  description: string | null;
+  status: "pending" | "reviewed" | "approved" | "rejected";
+  created_at: string;
+}
+
+export interface PickupPoint {
+  id: number;
+  name: string;
+  location_description: string;
+  campus_zone: string;
+  is_active: boolean;
+  created_at: string;
+}
+
+export interface DeliveryBatch {
+  id: number;
+  batch_code: string;
+  vendor_id: number;
+  pickup_point_id: number;
+  delivery_date: string;
+  meal_type: MealType;
+  status: BatchStatus;
+  simulated_partner_name: string | null;
+  item_count: number;
+  created_at: string;
+  updated_at: string;
+}
