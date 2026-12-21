@@ -5,6 +5,7 @@ import type {
   ScheduleGenerationResponse,
   Subscription,
   SubscriptionCreateRequest,
+  SubscriptionRenewRequest,
 } from "@/types/api";
 
 export const subscriptionService = {
@@ -54,6 +55,51 @@ export const subscriptionService = {
     return apiClient.post<ScheduleGenerationResponse>(
       `/api/v1/subscriptions/${subscriptionId}/generate-schedules`,
       undefined,
+      { token }
+    );
+  },
+
+  pauseSubscription(
+    subscriptionId: number,
+    token?: string
+  ): Promise<Subscription> {
+    return apiClient.post<Subscription>(
+      `/api/v1/subscriptions/${subscriptionId}/pause`,
+      undefined,
+      { token }
+    );
+  },
+
+  resumeSubscription(
+    subscriptionId: number,
+    token?: string
+  ): Promise<Subscription> {
+    return apiClient.post<Subscription>(
+      `/api/v1/subscriptions/${subscriptionId}/resume`,
+      undefined,
+      { token }
+    );
+  },
+
+  cancelSubscription(
+    subscriptionId: number,
+    token?: string
+  ): Promise<Subscription> {
+    return apiClient.post<Subscription>(
+      `/api/v1/subscriptions/${subscriptionId}/cancel`,
+      undefined,
+      { token }
+    );
+  },
+
+  renewSubscription(
+    subscriptionId: number,
+    payload?: SubscriptionRenewRequest,
+    token?: string
+  ): Promise<Subscription> {
+    return apiClient.post<Subscription>(
+      `/api/v1/subscriptions/${subscriptionId}/renew`,
+      payload,
       { token }
     );
   },
