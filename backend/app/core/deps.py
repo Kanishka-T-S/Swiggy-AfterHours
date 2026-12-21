@@ -41,6 +41,24 @@ def get_current_principal(
     return TokenPrincipal(user_id=user_id, role=role)
 
 
+def get_optional_principal(
+    credentials: HTTPAuthorizationCredentials | None = Depends(bearer_scheme),
+) -> TokenPrincipal | None:
+    if credentials is None or not credentials.credentials:
+        return None
+    try:
+        payload = decode_access_token(credentials.credentials)
+        user_id = int(payload["sub"])
+        role = str(payload["role"])
+    except (ValueError, KeyError, TypeError):
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid or expired authentication token.",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+    return TokenPrincipal(user_id=user_id, role=role)
+
+
 def get_current_student(
     principal: TokenPrincipal = Depends(get_current_principal),
     db: Session = Depends(get_db),
