@@ -14,6 +14,7 @@ import {
   QrCode,
   Store,
   User,
+  Users,
   UtensilsCrossed,
   X,
 } from "lucide-react";
@@ -24,6 +25,7 @@ import { cn } from "@/lib/cn";
 
 const VENDOR_NAV_ITEMS = [
   { label: "Dashboard", href: "/vendor/dashboard", icon: LayoutDashboard },
+  { label: "Subscribers", href: "/vendor/customers", icon: Users },
   { label: "Upcoming Demand", href: "/vendor/demand", icon: ClipboardList },
   { label: "Orders & Schedules", href: "/vendor/orders", icon: CheckCircle2 },
   { label: "QR Scanner", href: "/vendor/qr-scan", icon: QrCode },

@@ -688,7 +688,16 @@ export function VendorDashboardContent() {
       <Card>
         <CardHeader className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <CardTitle>Customer Insights ({analytics.total_customers})</CardTitle>
+            <div className="flex flex-wrap items-center gap-3">
+              <CardTitle>Customer Insights ({analytics.total_customers})</CardTitle>
+              <Link
+                href="/vendor/customers"
+                className="inline-flex items-center gap-1 text-xs font-medium text-brand hover:underline"
+              >
+                Open Subscriber Directory
+                <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+              </Link>
+            </div>
             <CardDescription>
               Vendor-scoped subscribers, active plans, and upcoming expiries
             </CardDescription>

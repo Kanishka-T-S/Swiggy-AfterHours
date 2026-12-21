@@ -750,3 +750,109 @@ export interface VendorBusinessAnalyticsResponse {
   total_customers: number;
   operational_insights: VendorOperationalInsight[];
 }
+
+export type VendorCrmCustomerSegment =
+  | "all"
+  | "active"
+  | "expiring_soon"
+  | "paused"
+  | "cancelled_or_expired"
+  | "pending_payment";
+
+export type VendorCrmSortBy = "urgency" | "recent" | "name" | "collections";
+
+export interface VendorCustomerDirectoryItem {
+  student_id: number;
+  student_name: string;
+  registration_number: string;
+  department: string;
+  year_of_study: number;
+  is_student_active: boolean;
+  total_subscriptions_count: number;
+  active_subscriptions_count: number;
+  latest_subscription_id: number;
+  latest_meal_plan_id: number;
+  current_plan_name: string;
+  subscription_status: SubscriptionStatus;
+  start_date: string;
+  end_date: string;
+  days_until_expiry: number | null;
+  collected_count: number;
+  scheduled_count: number;
+  open_follow_up_notes_count: number;
+  latest_note_at: string | null;
+}
+
+export interface VendorCustomerDirectoryResponse {
+  items: VendorCustomerDirectoryItem[];
+  total: number;
+  skip: number;
+  limit: number;
+}
+
+export type VendorCrmNoteType = "general" | "renewal_followup" | "issue";
+export type VendorCrmFollowUpStatus = "none" | "open" | "resolved";
+
+export interface VendorPermittedStudentProfile {
+  id: number;
+  registration_number: string;
+  name: string;
+  department: string;
+  year_of_study: number;
+  is_active: boolean;
+}
+
+export interface VendorCustomerSubscriptionItem {
+  id: number;
+  meal_plan_id: number;
+  meal_plan_name: string;
+  duration_type: DurationType;
+  status: SubscriptionStatus;
+  payment_status: string;
+  start_date: string;
+  end_date: string;
+  total_price: string;
+  selected_meal_types: MealType[];
+  selected_weekdays: number[];
+  preferred_food_format: FoodFormat;
+  renewed_from_subscription_id: number | null;
+  paused_at: string | null;
+  cancelled_at: string | null;
+  expired_at: string | null;
+  created_at: string;
+  is_renew_eligible: boolean;
+  renewal_ineligible_reason: string | null;
+}
+
+export interface VendorCustomerNote {
+  id: number;
+  vendor_id: number;
+  student_id: number;
+  subscription_id: number | null;
+  note_type: VendorCrmNoteType;
+  follow_up_status: VendorCrmFollowUpStatus;
+  note_text: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface VendorCustomerNoteCreateRequest {
+  subscription_id?: number | null;
+  note_type: VendorCrmNoteType;
+  follow_up_status: VendorCrmFollowUpStatus;
+  note_text: string;
+}
+
+export interface VendorCustomerNoteUpdateRequest {
+  note_type?: VendorCrmNoteType;
+  follow_up_status?: VendorCrmFollowUpStatus;
+  note_text?: string;
+}
+
+export interface VendorCustomerDetailResponse {
+  student: VendorPermittedStudentProfile;
+  subscriptions: VendorCustomerSubscriptionItem[];
+  schedules: VendorOrderItem[];
+  total_schedules: number;
+  notes: VendorCustomerNote[];
+}

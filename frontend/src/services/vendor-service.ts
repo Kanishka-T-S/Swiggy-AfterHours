@@ -3,9 +3,19 @@ import type {
   CollectionVerifyResponse,
   Meal,
   MealCreateRequest,
+  MealPlan,
+  MealScheduleStatus,
   MealUpdateRequest,
+  SubscriptionStatus,
   Vendor,
   VendorBusinessAnalyticsResponse,
+  VendorCrmCustomerSegment,
+  VendorCrmSortBy,
+  VendorCustomerDetailResponse,
+  VendorCustomerDirectoryResponse,
+  VendorCustomerNote,
+  VendorCustomerNoteCreateRequest,
+  VendorCustomerNoteUpdateRequest,
   VendorCustomerSegment,
   VendorDashboardSummaryResponse,
   VendorLoginRequest,
@@ -172,5 +182,92 @@ export const vendorService = {
       token,
       authScope: "vendor",
     });
+  },
+
+  listVendorMealPlans(token: string, limit = 100): Promise<MealPlan[]> {
+    return apiClient.get<MealPlan[]>(`/api/v1/meal-plans?limit=${limit}`, {
+      token,
+      authScope: "vendor",
+    });
+  },
+
+  getCustomers(
+    token: string,
+    params?: {
+      search?: string;
+      segment?: VendorCrmCustomerSegment;
+      status?: SubscriptionStatus;
+      meal_plan_id?: number;
+      sort_by?: VendorCrmSortBy;
+      skip?: number;
+      limit?: number;
+    }
+  ): Promise<VendorCustomerDirectoryResponse> {
+    const search = new URLSearchParams();
+    if (params?.search) search.set("search", params.search);
+    if (params?.segment && params.segment !== "all") {
+      search.set("segment", params.segment);
+    }
+    if (params?.status) search.set("status", params.status);
+    if (params?.meal_plan_id !== undefined) {
+      search.set("meal_plan_id", String(params.meal_plan_id));
+    }
+    if (params?.sort_by) search.set("sort_by", params.sort_by);
+    if (params?.skip !== undefined) search.set("skip", String(params.skip));
+    search.set("limit", String(params?.limit ?? 20));
+    const qs = search.toString();
+    return apiClient.get<VendorCustomerDirectoryResponse>(
+      `/api/v1/vendor-dashboard/customers${qs ? `?${qs}` : ""}`,
+      { token, authScope: "vendor" }
+    );
+  },
+
+  getCustomerDetail(
+    token: string,
+    studentId: number,
+    params?: {
+      schedule_status?: MealScheduleStatus;
+      schedule_skip?: number;
+      schedule_limit?: number;
+    }
+  ): Promise<VendorCustomerDetailResponse> {
+    const search = new URLSearchParams();
+    if (params?.schedule_status) {
+      search.set("schedule_status", params.schedule_status);
+    }
+    if (params?.schedule_skip !== undefined) {
+      search.set("schedule_skip", String(params.schedule_skip));
+    }
+    search.set("schedule_limit", String(params?.schedule_limit ?? 20));
+    const qs = search.toString();
+    return apiClient.get<VendorCustomerDetailResponse>(
+      `/api/v1/vendor-dashboard/customers/${studentId}${qs ? `?${qs}` : ""}`,
+      { token, authScope: "vendor" }
+    );
+  },
+
+  createCustomerNote(
+    token: string,
+    studentId: number,
+    payload: VendorCustomerNoteCreateRequest
+  ): Promise<VendorCustomerNote> {
+    return apiClient.post<VendorCustomerNote>(
+      `/api/v1/vendor-dashboard/customers/${studentId}/notes`,
+      payload,
+      { token, authScope: "vendor" }
+    );
+  },
+
+  updateCustomerNote(
+    token: string,
+    studentId: number,
+    noteId: number,
+    payload: VendorCustomerNoteUpdateRequest
+  ): Promise<VendorCustomerNote> {
+    return apiClient.patch<VendorCustomerNote>(
+      `/api/v1/vendor-dashboard/customers/${studentId}/notes/${noteId}`,
+      payload,
+      { token, authScope: "vendor" }
+    );
   },
 };
