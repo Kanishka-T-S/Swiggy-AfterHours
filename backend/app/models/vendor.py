@@ -32,3 +32,4 @@ class Vendor(Base):
     )
 
     meals = relationship("Meal", back_populates="vendor", cascade="all, delete-orphan")
+    meal_plans = relationship("MealPlan", back_populates="vendor")
