@@ -112,6 +112,9 @@ export const subscriptionService = {
       status?: string;
       from_date?: string;
       to_date?: string;
+      subscription_id?: number;
+      sort_order?: "asc" | "desc";
+      skip?: number;
       limit?: number;
     },
     token?: string
@@ -120,11 +123,59 @@ export const subscriptionService = {
     if (params?.status) search.set("status", params.status);
     if (params?.from_date) search.set("from_date", params.from_date);
     if (params?.to_date) search.set("to_date", params.to_date);
+    if (params?.subscription_id !== undefined) {
+      search.set("subscription_id", String(params.subscription_id));
+    }
+    if (params?.sort_order) search.set("sort_order", params.sort_order);
+    if (params?.skip !== undefined) search.set("skip", String(params.skip));
     search.set("limit", String(params?.limit ?? 100));
     const qs = search.toString();
     return apiClient.get<MealSchedule[]>(
       `/api/v1/schedules/me${qs ? `?${qs}` : ""}`,
       { token }
     );
+  },
+
+  async listAllMySchedulesForRange(
+    params: {
+      from_date: string;
+      to_date: string;
+      subscription_id?: number;
+      status?: string;
+      sort_order?: "asc" | "desc";
+    },
+    token?: string,
+    options?: { isCancelled?: () => boolean }
+  ): Promise<MealSchedule[]> {
+    const PAGE_LIMIT = 200;
+    const byId = new Map<number, MealSchedule>();
+    let skip = 0;
+
+    while (true) {
+      if (options?.isCancelled?.()) {
+        return Array.from(byId.values());
+      }
+      const page = await subscriptionService.listMySchedules(
+        {
+          from_date: params.from_date,
+          to_date: params.to_date,
+          subscription_id: params.subscription_id,
+          status: params.status,
+          sort_order: params.sort_order ?? "asc",
+          skip,
+          limit: PAGE_LIMIT,
+        },
+        token
+      );
+      for (const item of page) {
+        byId.set(item.id, item);
+      }
+      if (page.length < PAGE_LIMIT) {
+        break;
+      }
+      skip += PAGE_LIMIT;
+    }
+
+    return Array.from(byId.values());
   },
 };

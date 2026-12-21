@@ -3,6 +3,7 @@ import {
   BarChart3,
   Bell,
   CalendarCheck,
+  CalendarDays,
   CalendarOff,
   History,
   LayoutDashboard,
@@ -39,6 +40,12 @@ export const STUDENT_NAV_ITEMS: NavItem[] = [
     href: "/subscription",
     icon: CalendarCheck,
     description: "Manage flexible meal plans and schedules",
+  },
+  {
+    label: "Meal Calendar",
+    href: "/calendar",
+    icon: CalendarDays,
+    description: "Daily, weekly, and monthly meal schedule",
   },
   {
     label: "Wallet",

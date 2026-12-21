@@ -272,6 +272,12 @@ export interface MealSchedule {
   cutoff_datetime: string;
   unit_price: string;
   status: MealScheduleStatus;
+  meal_name?: string | null;
+  food_format?: FoodFormat | string | null;
+  vendor_name?: string | null;
+  meal_plan_id?: number | null;
+  meal_plan_name?: string | null;
+  subscription_status?: SubscriptionStatus | string | null;
   created_at: string;
   updated_at: string;
 }
