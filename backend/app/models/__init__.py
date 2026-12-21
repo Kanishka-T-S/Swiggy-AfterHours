@@ -12,6 +12,7 @@ from app.models.student import Student
 from app.models.subscription import Subscription
 from app.models.subscription_payment import SubscriptionPayment
 from app.models.vendor import Vendor
+from app.models.vendor_customer_note import VendorCustomerNote
 from app.models.voting import MealSuggestion, MenuOption, MenuPoll, MenuVote
 from app.models.wallet import StudentWallet, WalletTransaction
 
@@ -38,5 +39,6 @@ __all__ = [
     "Subscription",
     "SubscriptionPayment",
     "Vendor",
+    "VendorCustomerNote",
     "WalletTransaction",
 ]

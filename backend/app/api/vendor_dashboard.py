@@ -2,6 +2,8 @@ from collections import defaultdict
 from datetime import date, datetime, timedelta
 from decimal import Decimal
 
+from typing import Literal
+
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
@@ -36,6 +38,21 @@ from app.schemas.dashboard import (
     VendorSubscriptionTrendPoint,
 )
 from app.schemas.feedback import MealFeedbackResponse
+from app.schemas.vendor_crm import (
+    CustomerSegmentLiteral,
+    CustomerSortByLiteral,
+    VendorCustomerDetailResponse,
+    VendorCustomerDirectoryResponse,
+    VendorCustomerNoteCreateRequest,
+    VendorCustomerNoteResponse,
+    VendorCustomerNoteUpdateRequest,
+)
+from app.services.vendor_crm_service import (
+    create_vendor_customer_note,
+    get_vendor_customer_detail,
+    list_vendor_customers,
+    update_vendor_customer_note,
+)
 
 router = APIRouter(prefix="/vendor-dashboard", tags=["Vendor Dashboard"])
 
@@ -902,4 +919,89 @@ def get_vendor_business_analytics(
         customers=paged_customers,
         total_customers=total_customers,
         operational_insights=insights,
+    )
+
+
+@router.get("/customers", response_model=VendorCustomerDirectoryResponse)
+def get_vendor_customers_directory(
+    search: str | None = Query(default=None, max_length=120),
+    segment: CustomerSegmentLiteral = "all",
+    status_filter: Literal[
+        "active", "paused", "cancelled", "expired", "pending_payment"
+    ] | None = Query(default=None, alias="status"),
+    meal_plan_id: int | None = Query(default=None, ge=1),
+    sort_by: CustomerSortByLiteral = "urgency",
+    skip: int = Query(default=0, ge=0),
+    limit: int = Query(default=20, ge=1, le=100),
+    current_vendor: Vendor = Depends(get_current_vendor),
+    db: Session = Depends(get_db),
+):
+    return list_vendor_customers(
+        db,
+        current_vendor.id,
+        search=search,
+        segment=segment,
+        status_filter=status_filter,
+        meal_plan_id=meal_plan_id,
+        sort_by=sort_by,
+        skip=skip,
+        limit=limit,
+    )
+
+
+@router.get("/customers/{student_id}", response_model=VendorCustomerDetailResponse)
+def get_vendor_customer_details(
+    student_id: int,
+    schedule_status: Literal["scheduled", "collected", "cancelled", "missed"] | None = None,
+    schedule_skip: int = Query(default=0, ge=0),
+    schedule_limit: int = Query(default=20, ge=1, le=100),
+    current_vendor: Vendor = Depends(get_current_vendor),
+    db: Session = Depends(get_db),
+):
+    return get_vendor_customer_detail(
+        db,
+        current_vendor.id,
+        student_id,
+        schedule_status=schedule_status,
+        schedule_skip=schedule_skip,
+        schedule_limit=schedule_limit,
+    )
+
+
+@router.post(
+    "/customers/{student_id}/notes",
+    response_model=VendorCustomerNoteResponse,
+    status_code=status.HTTP_201_CREATED,
+)
+def add_vendor_customer_note(
+    student_id: int,
+    payload: VendorCustomerNoteCreateRequest,
+    current_vendor: Vendor = Depends(get_current_vendor),
+    db: Session = Depends(get_db),
+):
+    return create_vendor_customer_note(
+        db,
+        current_vendor.id,
+        student_id,
+        payload,
+    )
+
+
+@router.patch(
+    "/customers/{student_id}/notes/{note_id}",
+    response_model=VendorCustomerNoteResponse,
+)
+def edit_vendor_customer_note(
+    student_id: int,
+    note_id: int,
+    payload: VendorCustomerNoteUpdateRequest,
+    current_vendor: Vendor = Depends(get_current_vendor),
+    db: Session = Depends(get_db),
+):
+    return update_vendor_customer_note(
+        db,
+        current_vendor.id,
+        student_id,
+        note_id,
+        payload,
     )
