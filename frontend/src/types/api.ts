@@ -61,6 +61,68 @@ export interface Vendor {
   updated_at: string;
 }
 
+export interface VendorLoginRequest {
+  email: string;
+  password: string;
+}
+
+export interface VendorUpdateRequest {
+  contact_person?: string;
+  phone?: string;
+  food_category?: string;
+}
+
+export interface VendorTokenResponse {
+  access_token: string;
+  token_type: string;
+  role: string;
+  vendor: Vendor;
+}
+
+export interface MealCreateRequest {
+  name: string;
+  description?: string;
+  meal_type: MealType;
+  food_format: FoodFormat;
+  price: string;
+  calories?: number | null;
+  protein_grams?: string | null;
+  is_available?: boolean;
+}
+
+export interface MealUpdateRequest {
+  name?: string;
+  description?: string;
+  meal_type?: MealType;
+  food_format?: FoodFormat;
+  price?: string;
+  calories?: number | null;
+  protein_grams?: string | null;
+  is_available?: boolean;
+}
+
+export interface VendorDemandSlot {
+  scheduled_date: string;
+  meal_type: MealType;
+  scheduled_quantity: number;
+  collected_quantity: number;
+  cancelled_quantity: number;
+}
+
+export interface VendorDashboardSummaryResponse {
+  vendor_id: number;
+  vendor_name: string;
+  total_menu_items: number;
+  available_menu_items: number;
+  total_scheduled: number;
+  total_collected: number;
+  total_cancelled: number;
+  average_rating: number | null;
+  feedback_count: number;
+  upcoming_demand: VendorDemandSlot[];
+  recent_feedback: MealFeedback[];
+}
+
 export interface Meal {
   id: number;
   vendor_id: number;

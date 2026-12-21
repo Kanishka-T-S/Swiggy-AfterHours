@@ -1,4 +1,4 @@
-from datetime import date
+from datetime import date, timedelta
 
 from tests.db_test_helper import DatabaseTestCase
 
@@ -79,14 +79,14 @@ class TestCollectionsAndTracker(DatabaseTestCase):
         ).json()["access_token"]
         s_h = {"Authorization": f"Bearer {s_token}"}
 
-        today = date.today().isoformat()
+        tomorrow = (date.today() + timedelta(days=1)).isoformat()
         self.client.post(
             "/api/v1/subscriptions",
             json={
                 "meal_plan_id": plan["id"],
                 "selected_meal_types": ["breakfast"],
                 "preferred_food_format": "ready_to_eat",
-                "start_date": today,
+                "start_date": tomorrow,
             },
             headers=s_h,
         )

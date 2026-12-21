@@ -25,17 +25,26 @@ export class ApiError extends Error {
   }
 }
 
+export type AuthScope = "student" | "vendor";
 type UnauthorizedHandler = () => void;
-let unauthorizedHandler: UnauthorizedHandler | null = null;
 
-export function setUnauthorizedHandler(handler: UnauthorizedHandler | null): void {
-  unauthorizedHandler = handler;
+const unauthorizedHandlers: Record<AuthScope, UnauthorizedHandler | null> = {
+  student: null,
+  vendor: null,
+};
+
+export function setUnauthorizedHandler(
+  handler: UnauthorizedHandler | null,
+  scope: AuthScope = "student"
+): void {
+  unauthorizedHandlers[scope] = handler;
 }
 
 export interface RequestOptions extends Omit<RequestInit, "body"> {
   token?: string | null;
   body?: unknown;
   skipAuth?: boolean;
+  authScope?: AuthScope;
 }
 
 interface ValidationDetailItem {
@@ -77,7 +86,14 @@ async function request<TResponse>(
   method: "GET" | "POST" | "PATCH" | "DELETE",
   options: RequestOptions = {}
 ): Promise<TResponse> {
-  const { token, body, skipAuth = false, headers: customHeaders, ...init } = options;
+  const {
+    token,
+    body,
+    skipAuth = false,
+    authScope = "student",
+    headers: customHeaders,
+    ...init
+  } = options;
   const normalizedPath = path.startsWith("/") ? path : `/${path}`;
   const url = `${getApiBaseUrl()}${normalizedPath}`;
 
@@ -122,8 +138,11 @@ async function request<TResponse>(
   const payload = isJson ? await response.json().catch(() => null) : null;
 
   if (!response.ok) {
-    if (response.status === 401 && !skipAuth && unauthorizedHandler) {
-      unauthorizedHandler();
+    if (response.status === 401 && !skipAuth) {
+      const handler = unauthorizedHandlers[authScope];
+      if (handler) {
+        handler();
+      }
     }
     throw new ApiError(
       response.status,
