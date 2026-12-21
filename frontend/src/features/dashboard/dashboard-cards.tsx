@@ -1,8 +1,13 @@
 import type { ReactNode } from "react";
-import { CalendarCheck, CalendarClock, Utensils, Wallet } from "lucide-react";
+import {
+  AlertTriangle,
+  CalendarCheck,
+  CalendarClock,
+  CheckCircle2,
+  Wallet,
+} from "lucide-react";
 
 import { Card, CardContent, StatusBadge } from "@/components/ui";
-import type { Subscription } from "@/types/api";
 
 interface MetricCardProps {
   title: string;
@@ -41,64 +46,99 @@ function DashboardMetricCard({
 }
 
 export interface DashboardCardsProps {
-  walletBalance: string;
-  activeSubscription: Subscription | null;
-  activePlanName: string | null;
-  todaysMealsCount: number;
-  upcomingCollectionsCount: number;
+  activeSubscriptionsCount: number;
+  totalSubscriptionsCount: number;
+  upcomingMealsCount: number | null;
+  todaysMealsCount: number | null;
+  collectedMealsCount: number | null;
+  pendingPaymentsCount: number;
+  attentionCount: number;
+  walletBalance: string | null;
 }
 
 export function DashboardCards({
-  walletBalance,
-  activeSubscription,
-  activePlanName,
+  activeSubscriptionsCount,
+  totalSubscriptionsCount,
+  upcomingMealsCount,
   todaysMealsCount,
-  upcomingCollectionsCount,
+  collectedMealsCount,
+  pendingPaymentsCount,
+  attentionCount,
+  walletBalance,
 }: DashboardCardsProps) {
   return (
-    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
       <DashboardMetricCard
-        title="Available Wallet Credits"
-        value={`₹${Number(walletBalance).toFixed(2)}`}
-        subtitle="Internal campus meal-credit balance"
-        icon={<Wallet className="h-5 w-5" aria-hidden="true" />}
-        badge={<StatusBadge status="active" label="Ledger" />}
-      />
-
-      <DashboardMetricCard
-        title="Active Subscription"
-        value={activeSubscription ? activePlanName ?? "Active Plan" : "None"}
+        title="Active Subscriptions"
+        value={String(activeSubscriptionsCount)}
         subtitle={
-          activeSubscription
-            ? `${activeSubscription.start_date} to ${activeSubscription.end_date}`
-            : "Subscribe to a flexible meal plan"
+          totalSubscriptionsCount > 0
+            ? `${totalSubscriptionsCount} total subscription(s)`
+            : "No subscriptions yet"
         }
         icon={<CalendarCheck className="h-5 w-5" aria-hidden="true" />}
         badge={
-          activeSubscription ? (
-            <StatusBadge status={activeSubscription.status} />
+          activeSubscriptionsCount > 0 ? (
+            <StatusBadge status="active" />
           ) : (
-            <StatusBadge status="inactive" label="Not subscribed" />
+            <StatusBadge status="inactive" label="None active" />
           )
         }
       />
 
       <DashboardMetricCard
-        title="Today's Meals"
-        value={String(todaysMealsCount)}
+        title="Upcoming Meals"
+        value={upcomingMealsCount !== null ? String(upcomingMealsCount) : "—"}
         subtitle={
-          todaysMealsCount > 0
-            ? "Scheduled for today"
-            : "No meals scheduled today"
+          upcomingMealsCount !== null && todaysMealsCount !== null
+            ? `${todaysMealsCount} scheduled for today (IST)`
+            : "Schedules unavailable"
         }
-        icon={<Utensils className="h-5 w-5" aria-hidden="true" />}
+        icon={<CalendarClock className="h-5 w-5" aria-hidden="true" />}
       />
 
       <DashboardMetricCard
-        title="Upcoming Collections"
-        value={String(upcomingCollectionsCount)}
-        subtitle="Pending scheduled pickups"
-        icon={<CalendarClock className="h-5 w-5" aria-hidden="true" />}
+        title="Meals Collected"
+        value={collectedMealsCount !== null ? String(collectedMealsCount) : "—"}
+        subtitle={
+          collectedMealsCount === null
+            ? "Schedules unavailable"
+            : collectedMealsCount >= 200
+              ? "Loaded record limit (200)"
+              : "Verified QR pickups (up to 200 loaded)"
+        }
+        icon={<CheckCircle2 className="h-5 w-5" aria-hidden="true" />}
+      />
+
+      <DashboardMetricCard
+        title="Needs Attention"
+        value={String(attentionCount)}
+        subtitle={
+          pendingPaymentsCount > 0
+            ? `${pendingPaymentsCount} pending payment`
+            : "Paused, expiring, or pending"
+        }
+        icon={<AlertTriangle className="h-5 w-5" aria-hidden="true" />}
+        badge={
+          attentionCount > 0 ? (
+            <StatusBadge status="paused" label="Review" />
+          ) : (
+            <StatusBadge status="active" label="All clear" />
+          )
+        }
+      />
+
+      <DashboardMetricCard
+        title="Wallet Credits"
+        value={
+          walletBalance !== null ? `₹${Number(walletBalance).toFixed(2)}` : "—"
+        }
+        subtitle={
+          walletBalance !== null
+            ? "Internal campus meal-credit balance"
+            : "Wallet unavailable right now"
+        }
+        icon={<Wallet className="h-5 w-5" aria-hidden="true" />}
       />
     </div>
   );

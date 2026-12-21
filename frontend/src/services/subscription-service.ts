@@ -35,8 +35,11 @@ export const subscriptionService = {
     });
   },
 
-  listMySubscriptions(token?: string): Promise<Subscription[]> {
-    return apiClient.get<Subscription[]>("/api/v1/subscriptions", { token });
+  listMySubscriptions(token?: string, limit?: number): Promise<Subscription[]> {
+    const qs = limit !== undefined ? `?limit=${limit}` : "";
+    return apiClient.get<Subscription[]>(`/api/v1/subscriptions${qs}`, {
+      token,
+    });
   },
 
   createSubscription(
