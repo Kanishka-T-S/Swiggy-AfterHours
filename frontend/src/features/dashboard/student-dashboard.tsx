@@ -8,6 +8,7 @@ import {
   CalendarOff,
   Clock,
   History,
+  QrCode,
   Store,
   UtensilsCrossed,
   Wallet as WalletIcon,
@@ -323,50 +324,81 @@ export function StudentDashboard() {
               <ArrowRight className="h-4 w-4 text-stone-400" />
             </Link>
 
-            <div className="flex items-center justify-between rounded-xl border border-dashed border-border p-3 bg-surface-muted/40">
+            <Link
+              href="/wallet"
+              className="flex items-center justify-between rounded-xl border border-border p-3 hover:border-brand/50 hover:bg-brand-soft/30 transition-colors"
+            >
               <div className="flex items-center gap-3">
-                <WalletIcon className="h-4 w-4 text-stone-400" />
-                <div>
-                  <p className="text-sm font-medium text-stone-700">
-                    Food Wallet Ledger
-                  </p>
-                  <p className="text-[11px] text-stone-500">
-                    Full UI coming in Phase 2E+
-                  </p>
-                </div>
+                <WalletIcon className="h-4 w-4 text-brand" />
+                <span className="text-sm font-medium">Food Wallet Ledger</span>
               </div>
-              <StatusBadge status="pending" label="Upcoming" tone="neutral" />
-            </div>
+              <ArrowRight className="h-4 w-4 text-stone-400" />
+            </Link>
 
-            <div className="flex items-center justify-between rounded-xl border border-dashed border-border p-3 bg-surface-muted/40">
+            <Link
+              href="/absences"
+              className="flex items-center justify-between rounded-xl border border-border p-3 hover:border-brand/50 hover:bg-brand-soft/30 transition-colors"
+            >
               <div className="flex items-center gap-3">
-                <CalendarOff className="h-4 w-4 text-stone-400" />
-                <div>
-                  <p className="text-sm font-medium text-stone-700">
-                    Mark Absence
-                  </p>
-                  <p className="text-[11px] text-stone-500">
-                    Full UI coming in Phase 2E+
-                  </p>
-                </div>
+                <CalendarOff className="h-4 w-4 text-brand" />
+                <span className="text-sm font-medium">Mark Absence</span>
               </div>
-              <StatusBadge status="pending" label="Upcoming" tone="neutral" />
-            </div>
+              <ArrowRight className="h-4 w-4 text-stone-400" />
+            </Link>
 
-            <div className="flex items-center justify-between rounded-xl border border-dashed border-border p-3 bg-surface-muted/40">
+            <Link
+              href="/qr-collection"
+              className="flex items-center justify-between rounded-xl border border-border p-3 hover:border-brand/50 hover:bg-brand-soft/30 transition-colors"
+            >
               <div className="flex items-center gap-3">
-                <History className="h-4 w-4 text-stone-400" />
-                <div>
-                  <p className="text-sm font-medium text-stone-700">
-                    Meal History
-                  </p>
-                  <p className="text-[11px] text-stone-500">
-                    Full UI coming in Phase 2E+
-                  </p>
-                </div>
+                <QrCode className="h-4 w-4 text-brand" />
+                <span className="text-sm font-medium">QR Meal Collection</span>
               </div>
-              <StatusBadge status="pending" label="Upcoming" tone="neutral" />
-            </div>
+              <ArrowRight className="h-4 w-4 text-stone-400" />
+            </Link>
+
+            <Link
+              href="/discover"
+              className="flex items-center justify-between rounded-xl border border-border p-3 hover:border-brand/50 hover:bg-brand-soft/30 transition-colors"
+            >
+              <div className="flex items-center gap-3">
+                <UtensilsCrossed className="h-4 w-4 text-brand" />
+                <span className="text-sm font-medium">Discover Meals</span>
+              </div>
+              <ArrowRight className="h-4 w-4 text-stone-400" />
+            </Link>
+
+            <Link
+              href="/voting"
+              className="flex items-center justify-between rounded-xl border border-border p-3 hover:border-brand/50 hover:bg-brand-soft/30 transition-colors"
+            >
+              <div className="flex items-center gap-3">
+                <CalendarCheck className="h-4 w-4 text-brand" />
+                <span className="text-sm font-medium">Vote for Menu</span>
+              </div>
+              <ArrowRight className="h-4 w-4 text-stone-400" />
+            </Link>
+
+            <Link
+              href="/feedback"
+              className="flex items-center justify-between rounded-xl border border-border p-3 hover:border-brand/50 hover:bg-brand-soft/30 transition-colors"
+            >
+              <div className="flex items-center gap-3">
+                <History className="h-4 w-4 text-brand" />
+                <span className="text-sm font-medium">Submit Feedback</span>
+              </div>
+              <ArrowRight className="h-4 w-4 text-stone-400" />
+            </Link>
+            <Link
+              href="/meal-history"
+              className="flex items-center justify-between rounded-xl border border-border p-3 hover:border-brand/50 hover:bg-brand-soft/30 transition-colors"
+            >
+              <div className="flex items-center gap-3">
+                <History className="h-4 w-4 text-brand" />
+                <span className="text-sm font-medium">Meal History &amp; Insights</span>
+              </div>
+              <ArrowRight className="h-4 w-4 text-stone-400" />
+            </Link>
           </CardContent>
         </Card>
       </div>
