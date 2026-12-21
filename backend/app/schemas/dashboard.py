@@ -1,4 +1,4 @@
-from datetime import date
+from datetime import date, datetime
 from decimal import Decimal
 
 from pydantic import BaseModel
@@ -15,6 +15,17 @@ class VendorDemandSlot(BaseModel):
     cancelled_quantity: int
 
 
+class VendorMealPerformanceItem(BaseModel):
+    meal_id: int
+    meal_name: str
+    meal_type: str
+    is_available: bool
+    scheduled_count: int
+    collected_count: int
+    cancelled_count: int
+    missed_count: int
+
+
 class VendorDashboardSummaryResponse(BaseModel):
     vendor_id: int
     vendor_name: str
@@ -23,10 +34,44 @@ class VendorDashboardSummaryResponse(BaseModel):
     total_scheduled: int
     total_collected: int
     total_cancelled: int
+    total_missed: int = 0
+    today_scheduled: int = 0
+    today_collected: int = 0
     average_rating: float | None
     feedback_count: int
+    rating_distribution: dict[int, int] = {}
+    meal_performance: list[VendorMealPerformanceItem] = []
     upcoming_demand: list[VendorDemandSlot]
     recent_feedback: list[MealFeedbackResponse]
+
+
+class VendorOrderItemResponse(BaseModel):
+    schedule_id: int
+    meal_id: int
+    meal_name: str
+    meal_type: str
+    student_registration_number: str
+    scheduled_date: date
+    scheduled_datetime: datetime
+    status: str
+    collected_at: datetime | None = None
+    pickup_point_name: str | None = None
+    batch_code: str | None = None
+    batch_status: str | None = None
+
+
+class VendorMealDemandItemResponse(BaseModel):
+    scheduled_date: date
+    meal_type: str
+    meal_id: int
+    meal_name: str
+    scheduled_datetime: datetime
+    scheduled_count: int
+    collected_count: int
+    cancelled_count: int
+    missed_count: int
+    total_count: int
+    pickup_point_name: str | None = None
 
 
 class PopularMealStat(BaseModel):

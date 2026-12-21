@@ -1,11 +1,14 @@
 import { apiClient } from "@/lib/api-client";
 import type {
+  CollectionVerifyResponse,
   Meal,
   MealCreateRequest,
   MealUpdateRequest,
   Vendor,
   VendorDashboardSummaryResponse,
   VendorLoginRequest,
+  VendorMealDemandItem,
+  VendorOrderItem,
   VendorTokenResponse,
   VendorUpdateRequest,
 } from "@/types/api";
@@ -37,10 +40,80 @@ export const vendorService = {
   },
 
   getDashboardSummary(
-    token: string
+    token: string,
+    params?: { from_date?: string; to_date?: string }
   ): Promise<VendorDashboardSummaryResponse> {
+    const search = new URLSearchParams();
+    if (params?.from_date) search.set("from_date", params.from_date);
+    if (params?.to_date) search.set("to_date", params.to_date);
+    const qs = search.toString();
     return apiClient.get<VendorDashboardSummaryResponse>(
-      "/api/v1/vendor-dashboard/summary",
+      `/api/v1/vendor-dashboard/summary${qs ? `?${qs}` : ""}`,
+      { token, authScope: "vendor" }
+    );
+  },
+
+  getOrders(
+    token: string,
+    params?: {
+      status?: string;
+      meal_type?: string;
+      from_date?: string;
+      to_date?: string;
+      search?: string;
+      skip?: number;
+      limit?: number;
+    }
+  ): Promise<VendorOrderItem[]> {
+    const search = new URLSearchParams();
+    if (params?.status) search.set("status", params.status);
+    if (params?.meal_type) search.set("meal_type", params.meal_type);
+    if (params?.from_date) search.set("from_date", params.from_date);
+    if (params?.to_date) search.set("to_date", params.to_date);
+    if (params?.search) search.set("search", params.search);
+    if (params?.skip !== undefined) search.set("skip", String(params.skip));
+    search.set("limit", String(params?.limit ?? 20));
+    const qs = search.toString();
+    return apiClient.get<VendorOrderItem[]>(
+      `/api/v1/vendor-dashboard/orders${qs ? `?${qs}` : ""}`,
+      { token, authScope: "vendor" }
+    );
+  },
+
+  getDemand(
+    token: string,
+    params?: {
+      from_date?: string;
+      to_date?: string;
+      meal_type?: string;
+      status?: string;
+      search?: string;
+      skip?: number;
+      limit?: number;
+    }
+  ): Promise<VendorMealDemandItem[]> {
+    const search = new URLSearchParams();
+    if (params?.from_date) search.set("from_date", params.from_date);
+    if (params?.to_date) search.set("to_date", params.to_date);
+    if (params?.meal_type) search.set("meal_type", params.meal_type);
+    if (params?.status) search.set("status", params.status);
+    if (params?.search) search.set("search", params.search);
+    if (params?.skip !== undefined) search.set("skip", String(params.skip));
+    search.set("limit", String(params?.limit ?? 20));
+    const qs = search.toString();
+    return apiClient.get<VendorMealDemandItem[]>(
+      `/api/v1/vendor-dashboard/demand${qs ? `?${qs}` : ""}`,
+      { token, authScope: "vendor" }
+    );
+  },
+
+  verifyCollectionToken(
+    qrToken: string,
+    token: string
+  ): Promise<CollectionVerifyResponse> {
+    return apiClient.post<CollectionVerifyResponse>(
+      "/api/v1/collections/verify",
+      { qr_token: qrToken },
       { token, authScope: "vendor" }
     );
   },

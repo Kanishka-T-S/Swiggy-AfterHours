@@ -109,6 +109,17 @@ export interface VendorDemandSlot {
   cancelled_quantity: number;
 }
 
+export interface VendorMealPerformanceItem {
+  meal_id: number;
+  meal_name: string;
+  meal_type: MealType;
+  is_available: boolean;
+  scheduled_count: number;
+  collected_count: number;
+  cancelled_count: number;
+  missed_count: number;
+}
+
 export interface VendorDashboardSummaryResponse {
   vendor_id: number;
   vendor_name: string;
@@ -117,10 +128,44 @@ export interface VendorDashboardSummaryResponse {
   total_scheduled: number;
   total_collected: number;
   total_cancelled: number;
+  total_missed: number;
+  today_scheduled: number;
+  today_collected: number;
   average_rating: number | null;
   feedback_count: number;
+  rating_distribution: Record<string, number>;
+  meal_performance: VendorMealPerformanceItem[];
   upcoming_demand: VendorDemandSlot[];
   recent_feedback: MealFeedback[];
+}
+
+export interface VendorOrderItem {
+  schedule_id: number;
+  meal_id: number;
+  meal_name: string;
+  meal_type: MealType;
+  student_registration_number: string;
+  scheduled_date: string;
+  scheduled_datetime: string;
+  status: MealScheduleStatus;
+  collected_at: string | null;
+  pickup_point_name: string | null;
+  batch_code: string | null;
+  batch_status: BatchStatus | null;
+}
+
+export interface VendorMealDemandItem {
+  scheduled_date: string;
+  meal_type: MealType;
+  meal_id: number;
+  meal_name: string;
+  scheduled_datetime: string;
+  scheduled_count: number;
+  collected_count: number;
+  cancelled_count: number;
+  missed_count: number;
+  total_count: number;
+  pickup_point_name: string | null;
 }
 
 export interface Meal {

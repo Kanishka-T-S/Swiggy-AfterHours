@@ -5,7 +5,9 @@ import type { ReactNode } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
+  CheckCircle2,
   ClipboardList,
+  History,
   LayoutDashboard,
   LogOut,
   Menu,
@@ -21,11 +23,13 @@ import { useVendorAuth } from "@/hooks/use-vendor-auth";
 import { cn } from "@/lib/cn";
 
 const VENDOR_NAV_ITEMS = [
-  { label: "Dashboard", href: "/vendor/dashboard", icon: LayoutDashboard, upcoming: false },
-  { label: "Menu Management", href: "/vendor/menu", icon: UtensilsCrossed, upcoming: false },
-  { label: "Profile", href: "/vendor/profile", icon: User, upcoming: false },
-  { label: "Upcoming Demand", href: "#", icon: ClipboardList, upcoming: true },
-  { label: "QR Pickup Scan", href: "#", icon: QrCode, upcoming: true },
+  { label: "Dashboard", href: "/vendor/dashboard", icon: LayoutDashboard },
+  { label: "Upcoming Demand", href: "/vendor/demand", icon: ClipboardList },
+  { label: "Orders & Schedules", href: "/vendor/orders", icon: CheckCircle2 },
+  { label: "QR Scanner", href: "/vendor/qr-scan", icon: QrCode },
+  { label: "Collection History", href: "/vendor/collections", icon: History },
+  { label: "Menu Management", href: "/vendor/menu", icon: UtensilsCrossed },
+  { label: "Profile", href: "/vendor/profile", icon: User },
 ];
 
 function VendorNavLinks({ onNavigate }: { onNavigate?: () => void }) {
@@ -36,24 +40,6 @@ function VendorNavLinks({ onNavigate }: { onNavigate?: () => void }) {
     <nav className="flex-1 overflow-y-auto px-3 py-4 space-y-1">
       {VENDOR_NAV_ITEMS.map((item) => {
         const Icon = item.icon;
-        if (item.upcoming) {
-          return (
-            <div
-              key={item.label}
-              className="flex items-center justify-between rounded-xl px-3 py-2.5 text-sm font-medium text-stone-400 cursor-not-allowed"
-              aria-disabled="true"
-            >
-              <span className="flex items-center gap-3">
-                <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
-                <span>{item.label}</span>
-              </span>
-              <span className="text-[10px] rounded-md bg-surface-muted px-1.5 py-0.5 text-stone-500">
-                Phase 3C
-              </span>
-            </div>
-          );
-        }
-
         const isActive = pathname.startsWith(item.href);
         return (
           <Link
