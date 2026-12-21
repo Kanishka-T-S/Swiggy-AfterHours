@@ -101,3 +101,112 @@ class AdminDashboardResponse(BaseModel):
 
 class AccountStatusUpdateRequest(BaseModel):
     is_active: bool
+
+
+class VendorSubscriptionTrendPoint(BaseModel):
+    date: date
+    new_count: int
+    renewed_count: int
+    cancelled_count: int
+
+
+class VendorSubscriptionMetrics(BaseModel):
+    active_subscribers: int
+    active_subscriptions: int
+    paused_subscriptions: int
+    cancelled_subscriptions: int
+    expired_subscriptions: int
+    pending_payment_subscriptions: int
+    total_subscriptions: int
+    expiring_in_3_days: int
+    expiring_in_7_days: int
+    new_subscriptions_in_period: int
+    renewed_subscriptions_in_period: int
+    cancelled_in_period: int
+    customers_who_renewed_count: int
+    renewal_share_pct: float | None
+    status_distribution: dict[str, int]
+    daily_trends: list[VendorSubscriptionTrendPoint]
+
+
+class VendorMealPlanPerformanceItem(BaseModel):
+    plan_id: int
+    plan_name: str
+    duration_type: str
+    is_published: bool
+    is_active: bool
+    daily_capacity: int | None = None
+    max_subscribers: int | None = None
+    active_subscribers: int
+    paused_subscribers: int
+    period_new_subscriptions: int
+    period_renewed_subscriptions: int
+    scheduled_meals: int
+    collected_meals: int
+
+
+class VendorMealPlanOverview(BaseModel):
+    total_plans: int
+    published_plans: int
+    unpublished_or_inactive_plans: int
+    plans_with_zero_active_subscribers: int
+    plan_performance: list[VendorMealPlanPerformanceItem]
+
+
+class VendorCollectionMetrics(BaseModel):
+    scheduled_in_period: int
+    collected_in_period: int
+    awaiting_collection: int
+    cancelled_in_period: int
+    missed_in_period: int
+    collection_completion_pct: float | None
+
+
+class VendorPaymentMetrics(BaseModel):
+    has_payment_records: bool
+    currency: str = "INR"
+    gross_collected_amount: Decimal
+    refunded_amount: Decimal
+    succeeded_count: int
+    pending_count: int
+    failed_count: int
+    refunded_count: int
+    subscription_payment_status_counts: dict[str, int]
+    unavailable_reason: str | None = None
+
+
+class VendorCustomerInsightItem(BaseModel):
+    student_id: int
+    student_name: str
+    registration_number: str
+    active_subscriptions_count: int
+    latest_subscription_id: int
+    current_plan_name: str
+    subscription_status: str
+    start_date: date
+    end_date: date
+    days_until_expiry: int | None = None
+    collected_count: int
+
+
+class VendorOperationalInsight(BaseModel):
+    code: str
+    title: str
+    description: str
+    severity: str
+    metric_value: str
+    target_href: str
+
+
+class VendorBusinessAnalyticsResponse(BaseModel):
+    vendor_id: int
+    vendor_name: str
+    from_date: date | None = None
+    to_date: date | None = None
+    subscription_metrics: VendorSubscriptionMetrics
+    meal_plan_metrics: VendorMealPlanOverview
+    collection_metrics: VendorCollectionMetrics
+    payment_metrics: VendorPaymentMetrics
+    customers: list[VendorCustomerInsightItem]
+    total_customers: int
+    operational_insights: list[VendorOperationalInsight]

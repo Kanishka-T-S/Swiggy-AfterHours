@@ -5,6 +5,8 @@ import type {
   MealCreateRequest,
   MealUpdateRequest,
   Vendor,
+  VendorBusinessAnalyticsResponse,
+  VendorCustomerSegment,
   VendorDashboardSummaryResponse,
   VendorLoginRequest,
   VendorMealDemandItem,
@@ -49,6 +51,35 @@ export const vendorService = {
     const qs = search.toString();
     return apiClient.get<VendorDashboardSummaryResponse>(
       `/api/v1/vendor-dashboard/summary${qs ? `?${qs}` : ""}`,
+      { token, authScope: "vendor" }
+    );
+  },
+
+  getBusinessAnalytics(
+    token: string,
+    params?: {
+      from_date?: string;
+      to_date?: string;
+      customer_segment?: VendorCustomerSegment;
+      customer_skip?: number;
+      customer_limit?: number;
+    }
+  ): Promise<VendorBusinessAnalyticsResponse> {
+    const search = new URLSearchParams();
+    if (params?.from_date) search.set("from_date", params.from_date);
+    if (params?.to_date) search.set("to_date", params.to_date);
+    if (params?.customer_segment && params.customer_segment !== "all") {
+      search.set("customer_segment", params.customer_segment);
+    }
+    if (params?.customer_skip !== undefined) {
+      search.set("customer_skip", String(params.customer_skip));
+    }
+    if (params?.customer_limit !== undefined) {
+      search.set("customer_limit", String(params.customer_limit));
+    }
+    const qs = search.toString();
+    return apiClient.get<VendorBusinessAnalyticsResponse>(
+      `/api/v1/vendor-dashboard/analytics${qs ? `?${qs}` : ""}`,
       { token, authScope: "vendor" }
     );
   },

@@ -633,3 +633,120 @@ export interface AdminAuditLog {
   details: string | null;
   created_at: string;
 }
+
+export type VendorCustomerSegment =
+  | "all"
+  | "active"
+  | "expiring_3d"
+  | "expiring_7d"
+  | "paused"
+  | "pending_payment";
+
+export interface VendorSubscriptionTrendPoint {
+  date: string;
+  new_count: number;
+  renewed_count: number;
+  cancelled_count: number;
+}
+
+export interface VendorSubscriptionMetrics {
+  active_subscribers: number;
+  active_subscriptions: number;
+  paused_subscriptions: number;
+  cancelled_subscriptions: number;
+  expired_subscriptions: number;
+  pending_payment_subscriptions: number;
+  total_subscriptions: number;
+  expiring_in_3_days: number;
+  expiring_in_7_days: number;
+  new_subscriptions_in_period: number;
+  renewed_subscriptions_in_period: number;
+  cancelled_in_period: number;
+  customers_who_renewed_count: number;
+  renewal_share_pct: number | null;
+  status_distribution: Record<string, number>;
+  daily_trends: VendorSubscriptionTrendPoint[];
+}
+
+export interface VendorMealPlanPerformanceItem {
+  plan_id: number;
+  plan_name: string;
+  duration_type: DurationType;
+  is_published: boolean;
+  is_active: boolean;
+  daily_capacity: number | null;
+  max_subscribers: number | null;
+  active_subscribers: number;
+  paused_subscribers: number;
+  period_new_subscriptions: number;
+  period_renewed_subscriptions: number;
+  scheduled_meals: number;
+  collected_meals: number;
+}
+
+export interface VendorMealPlanOverview {
+  total_plans: number;
+  published_plans: number;
+  unpublished_or_inactive_plans: number;
+  plans_with_zero_active_subscribers: number;
+  plan_performance: VendorMealPlanPerformanceItem[];
+}
+
+export interface VendorCollectionMetrics {
+  scheduled_in_period: number;
+  collected_in_period: number;
+  awaiting_collection: number;
+  cancelled_in_period: number;
+  missed_in_period: number;
+  collection_completion_pct: number | null;
+}
+
+export interface VendorPaymentMetrics {
+  has_payment_records: boolean;
+  currency: string;
+  gross_collected_amount: string;
+  refunded_amount: string;
+  succeeded_count: number;
+  pending_count: number;
+  failed_count: number;
+  refunded_count: number;
+  subscription_payment_status_counts: Record<string, number>;
+  unavailable_reason: string | null;
+}
+
+export interface VendorCustomerInsightItem {
+  student_id: number;
+  student_name: string;
+  registration_number: string;
+  active_subscriptions_count: number;
+  latest_subscription_id: number;
+  current_plan_name: string;
+  subscription_status: SubscriptionStatus;
+  start_date: string;
+  end_date: string;
+  days_until_expiry: number | null;
+  collected_count: number;
+}
+
+export interface VendorOperationalInsight {
+  code: string;
+  title: string;
+  description: string;
+  severity: string;
+  metric_value: string;
+  target_href: string;
+}
+
+export interface VendorBusinessAnalyticsResponse {
+  vendor_id: number;
+  vendor_name: string;
+  from_date: string | null;
+  to_date: string | null;
+  subscription_metrics: VendorSubscriptionMetrics;
+  meal_plan_metrics: VendorMealPlanOverview;
+  collection_metrics: VendorCollectionMetrics;
+  payment_metrics: VendorPaymentMetrics;
+  customers: VendorCustomerInsightItem[];
+  total_customers: number;
+  operational_insights: VendorOperationalInsight[];
+}
