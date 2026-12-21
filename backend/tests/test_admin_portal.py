@@ -14,7 +14,7 @@ from app.models.student import Student
 from app.models.subscription import Subscription
 from app.models.vendor import Vendor
 from app.models.wallet import StudentWallet, WalletTransaction
-from tests.db_test_helper import DatabaseTestCase
+from tests.db_test_helper import DatabaseTestCase, patch_collection_clock
 
 IST = ZoneInfo("Asia/Kolkata")
 
@@ -853,11 +853,12 @@ class AdminPortalTests(DatabaseTestCase):
         self.assertEqual(gen_res_2.status_code, 201)
         raw_token_2 = gen_res_2.json()["qr_token"]
 
-        verify_active = self.client.post(
-            "/api/v1/collections/verify",
-            json={"qr_token": raw_token_1},
-            headers=vendor_headers,
-        )
+        with patch_collection_clock(sched_1.scheduled_date, hour=8):
+            verify_active = self.client.post(
+                "/api/v1/collections/verify",
+                json={"qr_token": raw_token_1},
+                headers=vendor_headers,
+            )
         self.assertEqual(verify_active.status_code, 200, verify_active.text)
         self.db.refresh(sched_1)
         self.assertEqual(sched_1.status, "collected")

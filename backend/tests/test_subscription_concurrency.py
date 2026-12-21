@@ -21,6 +21,7 @@ from app.models.meal_schedule import MealSchedule
 from app.models.student import Student
 from app.models.subscription import Subscription
 from app.models.vendor import Vendor
+from tests.db_test_helper import patch_collection_clock
 
 
 class TestSubscriptionConcurrency(unittest.TestCase):
@@ -326,20 +327,22 @@ class TestSubscriptionConcurrency(unittest.TestCase):
                 .where(MealCollectionToken.meal_schedule_id == sched_id)
             )
             self.assertEqual(token_count, 1)
+            sched_date = db.get(MealSchedule, sched_id).scheduled_date
 
         # Only the final rotated token is valid; the overwritten one is rejected (404)
-        with TestClient(app) as client:
-            v1 = client.post(
-                "/api/v1/collections/verify",
-                json={"qr_token": r1[1]},
-                headers={"Authorization": f"Bearer {vendor_token}"},
-            )
-            v2 = client.post(
-                "/api/v1/collections/verify",
-                json={"qr_token": r2[1]},
-                headers={"Authorization": f"Bearer {vendor_token}"},
-            )
-            self.assertEqual(sorted([v1.status_code, v2.status_code]), [200, 404])
+        with patch_collection_clock(sched_date, hour=13):
+            with TestClient(app) as client:
+                v1 = client.post(
+                    "/api/v1/collections/verify",
+                    json={"qr_token": r1[1]},
+                    headers={"Authorization": f"Bearer {vendor_token}"},
+                )
+                v2 = client.post(
+                    "/api/v1/collections/verify",
+                    json={"qr_token": r2[1]},
+                    headers={"Authorization": f"Bearer {vendor_token}"},
+                )
+                self.assertEqual(sorted([v1.status_code, v2.status_code]), [200, 404])
 
     def test_concurrent_qr_generation_vs_admin_pause(self) -> None:
         sub_id, sched_id, admin_token, vendor_token = (

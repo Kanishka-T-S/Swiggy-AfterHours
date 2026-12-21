@@ -1,6 +1,6 @@
 from datetime import date, timedelta
 
-from tests.db_test_helper import DatabaseTestCase
+from tests.db_test_helper import DatabaseTestCase, patch_collection_clock
 
 
 class TestCollectionsAndTracker(DatabaseTestCase):
@@ -115,11 +115,13 @@ class TestCollectionsAndTracker(DatabaseTestCase):
         self.assertEqual(student_verify.status_code, 403)
 
         # Vendor verifies and collects the meal
-        verify_resp = self.client.post(
-            "/api/v1/collections/verify",
-            json={"qr_token": raw_token},
-            headers=v_h,
-        )
+        sched_date = date.fromisoformat(schedules[0]["scheduled_date"])
+        with patch_collection_clock(sched_date, hour=8):
+            verify_resp = self.client.post(
+                "/api/v1/collections/verify",
+                json={"qr_token": raw_token},
+                headers=v_h,
+            )
         self.assertEqual(verify_resp.status_code, 200, verify_resp.text)
         self.assertEqual(verify_resp.json()["status"], "collected")
 

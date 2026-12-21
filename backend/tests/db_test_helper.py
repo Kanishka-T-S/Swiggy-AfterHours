@@ -1,11 +1,32 @@
 
+from datetime import date, datetime
 import unittest
+from unittest.mock import patch
 
 from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
 
+from app.core.config import IST
 from app.database import engine, get_db
 from app.main import app
+
+
+def patch_collection_clock(target_date: date, hour: int = 8):
+    """Context manager patching collection_service.datetime.now to target_date IST."""
+
+    class _FixedDateTime(datetime):
+        @classmethod
+        def now(cls, tz=None):
+            return datetime(
+                target_date.year,
+                target_date.month,
+                target_date.day,
+                hour,
+                0,
+                tzinfo=tz or IST,
+            )
+
+    return patch("app.services.collection_service.datetime", _FixedDateTime)
 
 
 class DatabaseTestCase(unittest.TestCase):

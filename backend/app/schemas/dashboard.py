@@ -65,6 +65,7 @@ class VendorMealDemandItemResponse(BaseModel):
     meal_type: str
     meal_id: int
     meal_name: str
+    food_format: str = "ready_to_eat"
     scheduled_datetime: datetime
     scheduled_count: int
     collected_count: int

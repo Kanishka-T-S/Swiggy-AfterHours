@@ -47,8 +47,10 @@ def get_vendor_dashboard_summary(
     available_menu_items = sum(1 for m in meals if m.is_available)
     meal_by_id = {m.id: m for m in meals}
 
-    sched_stmt = select(MealSchedule).where(
-        MealSchedule.vendor_id == current_vendor.id
+    sched_stmt = (
+        select(MealSchedule, Subscription.status)
+        .join(Subscription, Subscription.id == MealSchedule.subscription_id)
+        .where(MealSchedule.vendor_id == current_vendor.id)
     )
     if from_date is not None:
         sched_stmt = sched_stmt.where(MealSchedule.scheduled_date >= from_date)
@@ -57,21 +59,27 @@ def get_vendor_dashboard_summary(
     sched_stmt = sched_stmt.order_by(
         MealSchedule.scheduled_date, MealSchedule.meal_type
     )
-    schedules = list(db.scalars(sched_stmt).all())
+    schedule_rows = db.execute(sched_stmt).all()
 
     today_ist = datetime.now(IST).date()
-    total_scheduled = sum(1 for s in schedules if s.status == "scheduled")
-    total_collected = sum(1 for s in schedules if s.status == "collected")
-    total_cancelled = sum(1 for s in schedules if s.status == "cancelled")
-    total_missed = sum(1 for s in schedules if s.status == "missed")
+    total_scheduled = sum(
+        1
+        for s, sub_status in schedule_rows
+        if s.status == "scheduled" and sub_status == "active"
+    )
+    total_collected = sum(1 for s, _ in schedule_rows if s.status == "collected")
+    total_cancelled = sum(1 for s, _ in schedule_rows if s.status == "cancelled")
+    total_missed = sum(1 for s, _ in schedule_rows if s.status == "missed")
     today_scheduled = sum(
         1
-        for s in schedules
-        if s.scheduled_date == today_ist and s.status == "scheduled"
+        for s, sub_status in schedule_rows
+        if s.scheduled_date == today_ist
+        and s.status == "scheduled"
+        and sub_status == "active"
     )
     today_collected = sum(
         1
-        for s in schedules
+        for s, _ in schedule_rows
         if s.scheduled_date == today_ist and s.status == "collected"
     )
 
@@ -81,12 +89,17 @@ def get_vendor_dashboard_summary(
     meal_counts: dict[int, dict[str, int]] = defaultdict(
         lambda: {"scheduled": 0, "collected": 0, "cancelled": 0, "missed": 0}
     )
-    for s in schedules:
+    for s, sub_status in schedule_rows:
         key = (s.scheduled_date, s.meal_type)
-        if s.status in ("scheduled", "collected", "cancelled"):
+        effective_scheduled = s.status == "scheduled" and sub_status == "active"
+        if effective_scheduled:
+            slot_counts[key]["scheduled"] += 1
+            meal_counts[s.meal_id]["scheduled"] += 1
+        elif s.status in ("collected", "cancelled"):
             slot_counts[key][s.status] += 1
-        if s.status in ("scheduled", "collected", "cancelled", "missed"):
             meal_counts[s.meal_id][s.status] += 1
+        elif s.status == "missed":
+            meal_counts[s.meal_id]["missed"] += 1
 
     upcoming_demand = [
         VendorDemandSlot(
@@ -257,10 +270,12 @@ def get_vendor_demand(
         select(
             MealSchedule,
             Meal.name,
+            Meal.food_format,
             PickupPoint.name,
             MealPlan.id,
             MealPlan.vendor_id,
             MealPlan.daily_capacity,
+            Subscription.status,
         )
         .join(Meal, Meal.id == MealSchedule.meal_id)
         .join(Subscription, Subscription.id == MealSchedule.subscription_id)
@@ -290,18 +305,26 @@ def get_vendor_demand(
     for (
         sched,
         meal_name,
+        food_format,
         pickup_name,
         plan_id,
         plan_vendor_id,
         plan_daily_cap,
+        sub_status,
     ) in rows:
-        key = (sched.scheduled_date, sched.meal_type, sched.meal_id)
+        # Exclude uncollected 'scheduled' meals belonging to non-active subscriptions
+        # (e.g. paused, pending_payment, cancelled, expired) from preparation demand.
+        if sched.status == "scheduled" and sub_status != "active":
+            continue
+
+        key = (sched.scheduled_date, sched.meal_type, sched.meal_id, food_format)
         if key not in grouped:
             grouped[key] = {
                 "scheduled_date": sched.scheduled_date,
                 "meal_type": sched.meal_type,
                 "meal_id": sched.meal_id,
                 "meal_name": meal_name,
+                "food_format": food_format,
                 "scheduled_datetime": sched.scheduled_datetime,
                 "scheduled_count": 0,
                 "collected_count": 0,

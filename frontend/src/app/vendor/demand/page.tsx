@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   ChevronLeft,
   ChevronRight,
@@ -27,6 +27,7 @@ import { VendorShell } from "@/components/vendor/vendor-shell";
 import { VendorProtectedRoute } from "@/features/vendor-auth/vendor-protected-route";
 import { useVendorAuth } from "@/hooks/use-vendor-auth";
 import { ApiError } from "@/lib/api-client";
+import { addDaysIso, getTodayIstIso } from "@/lib/dates";
 import { vendorService } from "@/services/vendor-service";
 import type {
   MealScheduleStatus,
@@ -42,7 +43,7 @@ function formatTime(iso: string): string {
   return d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
 }
 
-function VendorDemandContent() {
+export function VendorDemandContent() {
   const { accessToken } = useVendorAuth();
 
   const [items, setItems] = useState<VendorMealDemandItem[]>([]);
@@ -58,6 +59,10 @@ function VendorDemandContent() {
   );
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(0);
+
+  const todayIst = useMemo(() => getTodayIstIso(), []);
+  const tomorrowIst = useMemo(() => addDaysIso(todayIst, 1), [todayIst]);
+  const sevenDaysEndIst = useMemo(() => addDaysIso(todayIst, 6), [todayIst]);
 
   const retryLoad = useCallback(() => {
     setLoading(true);
@@ -97,16 +102,110 @@ function VendorDemandContent() {
     return () => {
       active = false;
     };
-  }, [accessToken, fromDate, toDate, mealType, statusFilter, search, page, reloadTick]);
+  }, [
+    accessToken,
+    fromDate,
+    toDate,
+    mealType,
+    statusFilter,
+    search,
+    page,
+    reloadTick,
+  ]);
+
+  const summaryTotals = useMemo(() => {
+    let pendingPrep = 0;
+    let collected = 0;
+    let readyToEatPrep = 0;
+    let readyToCookPrep = 0;
+    for (const item of items) {
+      pendingPrep += item.pending_preparation_count;
+      collected += item.collected_count;
+      if (item.food_format === "ready_to_eat") {
+        readyToEatPrep += item.pending_preparation_count;
+      } else if (item.food_format === "ready_to_cook") {
+        readyToCookPrep += item.pending_preparation_count;
+      }
+    }
+    return { pendingPrep, collected, readyToEatPrep, readyToCookPrep };
+  }, [items]);
+
+  function applyPreset(preset: "today" | "tomorrow" | "next7" | "clear") {
+    setPage(0);
+    if (preset === "today") {
+      setFromDate(todayIst);
+      setToDate(todayIst);
+    } else if (preset === "tomorrow") {
+      setFromDate(tomorrowIst);
+      setToDate(tomorrowIst);
+    } else if (preset === "next7") {
+      setFromDate(todayIst);
+      setToDate(sevenDaysEndIst);
+    } else {
+      setFromDate("");
+      setToDate("");
+      setMealType("all");
+      setStatusFilter("all");
+      setSearch("");
+    }
+  }
 
   return (
     <div className="space-y-6">
       <Card>
-        <CardHeader>
-          <CardTitle>Filter Meal Demand</CardTitle>
-          <CardDescription>
-            Aggregated preparation demand from active student subscriptions
-          </CardDescription>
+        <CardHeader className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <CardTitle>Filter Meal Demand</CardTitle>
+            <CardDescription>
+              Aggregated preparation demand from active student subscriptions
+            </CardDescription>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <Button
+              type="button"
+              variant={
+                fromDate === todayIst && toDate === todayIst
+                  ? "primary"
+                  : "outline"
+              }
+              size="sm"
+              onClick={() => applyPreset("today")}
+            >
+              Today
+            </Button>
+            <Button
+              type="button"
+              variant={
+                fromDate === tomorrowIst && toDate === tomorrowIst
+                  ? "primary"
+                  : "outline"
+              }
+              size="sm"
+              onClick={() => applyPreset("tomorrow")}
+            >
+              Tomorrow
+            </Button>
+            <Button
+              type="button"
+              variant={
+                fromDate === todayIst && toDate === sevenDaysEndIst
+                  ? "primary"
+                  : "outline"
+              }
+              size="sm"
+              onClick={() => applyPreset("next7")}
+            >
+              Next 7 Days
+            </Button>
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={() => applyPreset("clear")}
+            >
+              Clear
+            </Button>
+          </div>
         </CardHeader>
         <CardContent className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
           <Input
@@ -186,6 +285,35 @@ function VendorDemandContent() {
         </CardContent>
       </Card>
 
+      {!loading && !error && items.length > 0 && (
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+          <div className="rounded-2xl border border-border bg-surface p-4">
+            <p className="text-xs text-stone-500">Pending Preparation</p>
+            <p className="mt-1 text-2xl font-bold text-foreground">
+              {summaryTotals.pendingPrep}
+            </p>
+          </div>
+          <div className="rounded-2xl border border-border bg-surface p-4">
+            <p className="text-xs text-stone-500">Already Collected</p>
+            <p className="mt-1 text-2xl font-bold text-emerald-700">
+              {summaryTotals.collected}
+            </p>
+          </div>
+          <div className="rounded-2xl border border-border bg-surface p-4">
+            <p className="text-xs text-stone-500">Ready-to-Eat Prep</p>
+            <p className="mt-1 text-2xl font-bold text-foreground">
+              {summaryTotals.readyToEatPrep}
+            </p>
+          </div>
+          <div className="rounded-2xl border border-border bg-surface p-4">
+            <p className="text-xs text-stone-500">Ready-to-Cook Prep</p>
+            <p className="mt-1 text-2xl font-bold text-foreground">
+              {summaryTotals.readyToCookPrep}
+            </p>
+          </div>
+        </div>
+      )}
+
       <Card>
         <CardHeader className="flex flex-row items-center justify-between gap-4">
           <div>
@@ -232,7 +360,7 @@ function VendorDemandContent() {
             <ul className="divide-y divide-border">
               {items.map((item) => (
                 <li
-                  key={`${item.scheduled_date}-${item.meal_type}-${item.meal_id}`}
+                  key={`${item.scheduled_date}-${item.meal_type}-${item.meal_id}-${item.food_format}`}
                   className="py-4 first:pt-0 last:pb-0 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"
                 >
                   <div className="space-y-1">
@@ -242,6 +370,9 @@ function VendorDemandContent() {
                       </span>
                       <span className="rounded-md bg-brand-soft px-2 py-0.5 text-[11px] font-medium capitalize text-orange-800">
                         {item.meal_type}
+                      </span>
+                      <span className="rounded-md bg-surface-muted px-2 py-0.5 text-[11px] font-medium capitalize text-stone-700">
+                        {item.food_format.replace(/_/g, " ")}
                       </span>
                     </div>
                     <div className="flex flex-wrap items-center gap-3 text-xs text-stone-500">
@@ -254,13 +385,21 @@ function VendorDemandContent() {
                         <MapPin className="h-3.5 w-3.5" />
                         {item.pickup_point_name ?? "Unassigned pickup batch"}
                       </span>
+                      {item.daily_capacity !== null &&
+                        item.capacity_utilization_pct !== null && (
+                          <span className="font-medium text-stone-700">
+                            Capacity: {item.pending_preparation_count}/
+                            {item.daily_capacity} (
+                            {item.capacity_utilization_pct}%)
+                          </span>
+                        )}
                     </div>
                   </div>
 
                   <div className="flex flex-wrap items-center gap-2">
                     <StatusBadge
                       status="scheduled"
-                      label={`${item.scheduled_count} Scheduled`}
+                      label={`${item.pending_preparation_count} Prep Needed`}
                     />
                     <StatusBadge
                       status="collected"

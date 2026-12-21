@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
+import Link from "next/link";
 import {
   AlertCircle,
   BadgeCheck,
@@ -42,7 +43,7 @@ interface WindowWithBarcodeDetector extends Window {
   }) => BarcodeDetectorInstance;
 }
 
-function QrScannerContent() {
+export function QrScannerContent() {
   const { vendor, accessToken } = useVendorAuth();
 
   const [manualToken, setManualToken] = useState("");
@@ -336,6 +337,18 @@ function QrScannerContent() {
                     {new Date(verifiedResult.collected_at).toLocaleString()}
                   </p>
                 </div>
+              </div>
+              <div className="flex flex-wrap gap-2 pt-2 border-t border-emerald-200/70">
+                <Link href="/vendor/collections">
+                  <Button variant="outline" size="sm">
+                    View Collection History
+                  </Button>
+                </Link>
+                <Link href="/vendor/demand">
+                  <Button variant="outline" size="sm">
+                    View Kitchen Demand
+                  </Button>
+                </Link>
               </div>
             </div>
           )}

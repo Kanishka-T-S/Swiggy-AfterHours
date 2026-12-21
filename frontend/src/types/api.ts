@@ -164,12 +164,16 @@ export interface VendorMealDemandItem {
   meal_type: MealType;
   meal_id: number;
   meal_name: string;
+  food_format: FoodFormat;
   scheduled_datetime: string;
   scheduled_count: number;
   collected_count: number;
   cancelled_count: number;
   missed_count: number;
   total_count: number;
+  pending_preparation_count: number;
+  daily_capacity: number | null;
+  capacity_utilization_pct: number | null;
   pickup_point_name: string | null;
 }
 

@@ -1,7 +1,7 @@
 from datetime import date, datetime, timedelta
 
 from app.core.config import IST
-from tests.db_test_helper import DatabaseTestCase
+from tests.db_test_helper import DatabaseTestCase, patch_collection_clock
 
 
 class TestPhase1FIntegration(DatabaseTestCase):
@@ -159,11 +159,12 @@ class TestPhase1FIntegration(DatabaseTestCase):
             json={"meal_schedule_id": schedules[0]["id"]},
             headers=s_h,
         ).json()["qr_token"]
-        self.client.post(
-            "/api/v1/collections/verify",
-            json={"qr_token": raw_token},
-            headers=v_h,
-        )
+        with patch_collection_clock(target_date, hour=13):
+            self.client.post(
+                "/api/v1/collections/verify",
+                json={"qr_token": raw_token},
+                headers=v_h,
+            )
 
         fb_resp = self.client.post(
             "/api/v1/feedback",

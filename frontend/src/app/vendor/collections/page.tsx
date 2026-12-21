@@ -48,7 +48,7 @@ function formatDateTime(iso: string | null): string {
   return d.toLocaleString([], { dateStyle: "medium", timeStyle: "short" });
 }
 
-function VendorCollectionsContent() {
+export function VendorCollectionsContent() {
   const { accessToken } = useVendorAuth();
 
   const [items, setItems] = useState<VendorOrderItem[]>([]);

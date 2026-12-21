@@ -174,6 +174,15 @@ def verify_and_collect_meal(
         )
 
     now = datetime.now(IST)
+    today_ist = now.date()
+    if schedule.scheduled_date > today_ist:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=(
+                f"Meal cannot be collected before its scheduled date "
+                f"({schedule.scheduled_date.isoformat()})."
+            ),
+        )
     if now > token_obj.expires_at:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,

@@ -4,7 +4,7 @@ from app.core.config import IST
 from app.models.collection_token import MealCollectionToken
 from app.models.meal_schedule import MealSchedule
 from app.services.collection_service import _hash_qr_token
-from tests.db_test_helper import DatabaseTestCase
+from tests.db_test_helper import DatabaseTestCase, patch_collection_clock
 
 
 class TestVendorOperationsAndAnalytics(DatabaseTestCase):
@@ -182,32 +182,34 @@ class TestVendorOperationsAndAnalytics(DatabaseTestCase):
             headers=s_h,
         ).json()["qr_token"]
 
-        # Cross-vendor collection rejected (403)
-        self.assertEqual(
-            self.client.post(
+        sched_date = date.fromisoformat(schedules[0]["scheduled_date"])
+        with patch_collection_clock(sched_date, hour=8):
+            # Cross-vendor collection rejected (403)
+            self.assertEqual(
+                self.client.post(
+                    "/api/v1/collections/verify",
+                    json={"qr_token": qr_token},
+                    headers=vb_h,
+                ).status_code,
+                403,
+            )
+
+            # Invalid token rejected (404)
+            self.assertEqual(
+                self.client.post(
+                    "/api/v1/collections/verify",
+                    json={"qr_token": "invalid-nonexistent-token-123456"},
+                    headers=va_h,
+                ).status_code,
+                404,
+            )
+
+            # Authorized vendor collects (200), then duplicate fails (409)
+            ok = self.client.post(
                 "/api/v1/collections/verify",
                 json={"qr_token": qr_token},
-                headers=vb_h,
-            ).status_code,
-            403,
-        )
-
-        # Invalid token rejected (404)
-        self.assertEqual(
-            self.client.post(
-                "/api/v1/collections/verify",
-                json={"qr_token": "invalid-nonexistent-token-123456"},
                 headers=va_h,
-            ).status_code,
-            404,
-        )
-
-        # Authorized vendor collects (200), then duplicate fails (409)
-        ok = self.client.post(
-            "/api/v1/collections/verify",
-            json={"qr_token": qr_token},
-            headers=va_h,
-        )
+            )
         self.assertEqual(ok.status_code, 200)
         self.assertEqual(ok.json()["status"], "collected")
         self.assertEqual(
