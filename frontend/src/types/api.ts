@@ -453,3 +453,151 @@ export interface DeliveryBatch {
   created_at: string;
   updated_at: string;
 }
+
+
+// ==========================================
+// Phase 4A & 4B — Campus Admin Portal Types
+// ==========================================
+
+export interface AdminUser {
+  id: number;
+  name: string;
+  email: string;
+  is_active: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface AdminLoginRequest {
+  email: string;
+  password: string;
+}
+
+export interface AdminTokenResponse {
+  access_token: string;
+  token_type: string;
+  role: "admin";
+  admin: AdminUser;
+}
+
+export interface AdminRecentSubscriptionItem {
+  id: number;
+  student_id: number;
+  student_name: string;
+  student_registration_number: string;
+  meal_plan_name: string;
+  status: SubscriptionStatus;
+  start_date: string;
+  end_date: string;
+  total_price: string;
+  created_at: string;
+}
+
+export interface AdminDashboardSummaryResponse {
+  campus_date_ist: string;
+  total_students: number;
+  active_students: number;
+  inactive_students: number;
+  total_vendors: number;
+  active_vendors: number;
+  inactive_vendors: number;
+  active_subscriptions: number;
+  today_scheduled_meals: number;
+  today_collected_meals: number;
+  today_pending_collections: number;
+  today_cancelled_meals: number;
+  today_missed_meals: number;
+  recent_subscriptions: AdminRecentSubscriptionItem[];
+  recent_students: Student[];
+  recent_vendors: Vendor[];
+}
+
+export interface AdminStudentListItem extends Student {
+  active_subscription_count: number;
+  active_plan_name: string | null;
+}
+
+export interface PaginatedAdminStudentsResponse {
+  items: AdminStudentListItem[];
+  total: number;
+  skip: number;
+  limit: number;
+}
+
+export interface AdminStudentDetailResponse {
+  student: Student;
+  subscriptions: Subscription[];
+  recent_schedules: MealSchedule[];
+  wallet_balance: string;
+  recent_transactions: WalletTransaction[];
+}
+
+export interface AdminVendorListItem extends Vendor {
+  total_meals: number;
+  available_meals: number;
+  scheduled_meals_count: number;
+}
+
+export interface PaginatedAdminVendorsResponse {
+  items: AdminVendorListItem[];
+  total: number;
+  skip: number;
+  limit: number;
+}
+
+export interface AdminVendorDetailResponse {
+  vendor: Vendor;
+  meals: Meal[];
+  scheduled_count: number;
+  collected_count: number;
+  cancelled_count: number;
+  missed_count: number;
+  average_rating: number | null;
+  feedback_count: number;
+}
+
+export interface AdminSubscriptionListItem {
+  id: number;
+  student_id: number;
+  student_name: string;
+  student_registration_number: string;
+  meal_plan_id: number;
+  meal_plan_name: string;
+  selected_meal_types: MealType[];
+  preferred_food_format: FoodFormat;
+  start_date: string;
+  end_date: string;
+  total_price: string;
+  status: SubscriptionStatus;
+  created_at: string;
+}
+
+export interface PaginatedAdminSubscriptionsResponse {
+  items: AdminSubscriptionListItem[];
+  total: number;
+  skip: number;
+  limit: number;
+}
+
+export interface AdminSubscriptionDetailResponse {
+  subscription: Subscription;
+  student: Student;
+  meal_plan_name: string;
+  schedule_summary: Record<string, number>;
+  recent_schedules: MealSchedule[];
+}
+
+export interface AdminSubscriptionStatusUpdateRequest {
+  status: "active" | "paused" | "cancelled";
+  reason?: string;
+}
+
+export interface AdminAuditLog {
+  id: number;
+  admin_id: number;
+  action: string;
+  target_type: string;
+  target_id: number;
+  details: string | null;
+  created_at: string;
+}

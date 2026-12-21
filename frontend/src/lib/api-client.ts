@@ -25,12 +25,13 @@ export class ApiError extends Error {
   }
 }
 
-export type AuthScope = "student" | "vendor";
+export type AuthScope = "student" | "vendor" | "admin";
 type UnauthorizedHandler = () => void;
 
 const unauthorizedHandlers: Record<AuthScope, UnauthorizedHandler | null> = {
   student: null,
   vendor: null,
+  admin: null,
 };
 
 export function setUnauthorizedHandler(
