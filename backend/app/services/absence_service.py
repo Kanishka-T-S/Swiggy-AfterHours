@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import datetime, timedelta
 from decimal import Decimal, ROUND_HALF_UP
 
 from fastapi import HTTPException, status
@@ -6,6 +6,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core.config import IST
+from app.models.collection_token import MealCollectionToken
 from app.models.meal_absence import MealAbsence
 from app.models.meal_plan import MealPlan
 from app.models.meal_schedule import MealSchedule
@@ -25,6 +26,19 @@ def declare_absence(
     if now.tzinfo is None:
         now = now.replace(tzinfo=IST)
 
+    schedule_preview = db.get(MealSchedule, meal_schedule_id)
+    if schedule_preview is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Meal schedule not found.",
+        )
+
+    # Canonical lock order: Subscription -> MealSchedule -> MealCollectionToken -> StudentWallet
+    subscription = db.scalar(
+        select(Subscription)
+        .where(Subscription.id == schedule_preview.subscription_id)
+        .with_for_update()
+    )
     schedule = db.scalar(
         select(MealSchedule)
         .where(MealSchedule.id == meal_schedule_id)
@@ -41,7 +55,6 @@ def declare_absence(
             detail="You can only declare absence for your own scheduled meals.",
         )
 
-    subscription = db.get(Subscription, schedule.subscription_id)
     if subscription is None or subscription.status != "active":
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
@@ -76,6 +89,20 @@ def declare_absence(
     ).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
 
     schedule.status = "cancelled"
+    unused_token = db.scalar(
+        select(MealCollectionToken)
+        .where(
+            MealCollectionToken.meal_schedule_id == schedule.id,
+            MealCollectionToken.is_used.is_(False),
+        )
+        .with_for_update()
+    )
+    if unused_token is not None:
+        expired_at = now - timedelta(seconds=1)
+        if unused_token.expires_at > expired_at:
+            unused_token.expires_at = expired_at
+            db.add(unused_token)
+
     absence = MealAbsence(
         student_id=student.id,
         meal_schedule_id=schedule.id,

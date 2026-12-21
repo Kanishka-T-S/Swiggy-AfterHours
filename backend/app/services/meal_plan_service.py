@@ -22,9 +22,15 @@ def create_meal_plan(db: Session, payload: MealPlanCreateRequest) -> MealPlan:
         duration_days=payload.duration_days,
         included_meal_types=payload.included_meal_types,
         allowed_food_formats=payload.allowed_food_formats,
+        available_weekdays=payload.available_weekdays,
+        daily_capacity=payload.daily_capacity,
+        max_subscribers=payload.max_subscribers,
         price=payload.price,
         absence_credit_percentage=payload.absence_credit_percentage,
         cutoff_hours_before_meal=payload.cutoff_hours_before_meal,
+        is_published=payload.is_published,
+        valid_from=payload.valid_from,
+        valid_until=payload.valid_until,
         is_active=payload.is_active,
     )
     db.add(plan)
@@ -73,6 +79,11 @@ def add_meal_plan_item(
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Meal not found.",
+        )
+    if plan.vendor_id is not None and meal.vendor_id != plan.vendor_id:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Meal must belong to the same vendor as the meal plan.",
         )
 
     existing = db.scalar(

@@ -71,6 +71,9 @@ class VendorMealDemandItemResponse(BaseModel):
     cancelled_count: int
     missed_count: int
     total_count: int
+    pending_preparation_count: int = 0
+    daily_capacity: int | None = None
+    capacity_utilization_pct: float | None = None
     pickup_point_name: str | None = None
 
 

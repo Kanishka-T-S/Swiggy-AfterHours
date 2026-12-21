@@ -13,6 +13,7 @@ from app.models.meal import Meal
 from app.models.meal_absence import MealAbsence
 from app.models.meal_schedule import MealSchedule
 from app.models.student import Student
+from app.models.subscription import Subscription
 from app.models.wallet import WalletTransaction
 from app.schemas.collection import (
     FoodWasteIndicators,
@@ -29,7 +30,26 @@ def _hash_qr_token(raw_token: str) -> str:
 def generate_collection_token(
     db: Session, student: Student, meal_schedule_id: int
 ) -> tuple[MealCollectionToken, str]:
-    schedule = db.get(MealSchedule, meal_schedule_id)
+    schedule_preview = db.get(MealSchedule, meal_schedule_id)
+    if schedule_preview is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Meal schedule not found.",
+        )
+
+    # Acquire locks in canonical order (Subscription -> MealSchedule -> MealCollectionToken)
+    # to serialize initial token creation and prevent races with admin pause/cancel.
+    subscription = db.scalar(
+        select(Subscription)
+        .where(Subscription.id == schedule_preview.subscription_id)
+        .with_for_update()
+    )
+    schedule = db.scalar(
+        select(MealSchedule)
+        .where(MealSchedule.id == meal_schedule_id)
+        .with_for_update()
+    )
+
     if schedule is None:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
@@ -39,6 +59,24 @@ def generate_collection_token(
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="You can only generate QR tokens for your own scheduled meals.",
+        )
+    if subscription is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Associated subscription not found.",
+        )
+    if subscription.student_id != student.id:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="You can only generate QR tokens for your own scheduled meals.",
+        )
+    if subscription.status != "active":
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=(
+                f"Cannot generate QR token because the subscription is "
+                f"'{subscription.status}'."
+            ),
         )
     if schedule.status != "scheduled":
         raise HTTPException(
@@ -83,15 +121,51 @@ def verify_and_collect_meal(
     db: Session, raw_token: str, verifier_vendor_id: int | None = None
 ) -> tuple[MealSchedule, datetime]:
     token_hash = _hash_qr_token(raw_token)
-    token_obj = db.scalar(
-        select(MealCollectionToken)
-        .where(MealCollectionToken.token_hash == token_hash)
+    token_preview = db.scalar(
+        select(MealCollectionToken).where(
+            MealCollectionToken.token_hash == token_hash
+        )
+    )
+    if token_preview is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Invalid QR collection token.",
+        )
+
+    schedule_preview = db.get(MealSchedule, token_preview.meal_schedule_id)
+    if schedule_preview is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Associated meal schedule not found.",
+        )
+
+    # Acquire locks in canonical order (Subscription -> MealSchedule -> MealCollectionToken)
+    # to prevent deadlocks with concurrent admin subscription pause/cancel transitions.
+    subscription = db.scalar(
+        select(Subscription)
+        .where(Subscription.id == schedule_preview.subscription_id)
         .with_for_update()
     )
+    schedule = db.scalar(
+        select(MealSchedule)
+        .where(MealSchedule.id == schedule_preview.id)
+        .with_for_update()
+    )
+    token_obj = db.scalar(
+        select(MealCollectionToken)
+        .where(MealCollectionToken.id == token_preview.id)
+        .with_for_update()
+    )
+
     if token_obj is None:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Invalid QR collection token.",
+        )
+    if schedule is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Associated meal schedule not found.",
         )
     if token_obj.is_used:
         raise HTTPException(
@@ -106,20 +180,23 @@ def verify_and_collect_meal(
             detail="QR collection token has expired.",
         )
 
-    schedule = db.scalar(
-        select(MealSchedule)
-        .where(MealSchedule.id == token_obj.meal_schedule_id)
-        .with_for_update()
-    )
-    if schedule is None:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Associated meal schedule not found.",
-        )
     if verifier_vendor_id is not None and schedule.vendor_id != verifier_vendor_id:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Vendors can only collect meals assigned to their own kitchen.",
+        )
+    if subscription is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Associated subscription not found.",
+        )
+    if subscription.status != "active":
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=(
+                f"Meal cannot be collected because the subscription is "
+                f"'{subscription.status}'."
+            ),
         )
     if schedule.status != "scheduled":
         raise HTTPException(

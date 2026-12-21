@@ -12,8 +12,10 @@ from app.models.collection_token import MealCollectionToken
 from app.models.delivery import DeliveryBatch, DeliveryBatchItem, PickupPoint
 from app.models.feedback import MealFeedback
 from app.models.meal import Meal
+from app.models.meal_plan import MealPlan
 from app.models.meal_schedule import MealSchedule
 from app.models.student import Student
+from app.models.subscription import Subscription
 from app.models.vendor import Vendor
 from app.schemas.dashboard import (
     VendorDashboardSummaryResponse,
@@ -252,8 +254,17 @@ def get_vendor_demand(
     db: Session = Depends(get_db),
 ):
     stmt = (
-        select(MealSchedule, Meal.name, PickupPoint.name)
+        select(
+            MealSchedule,
+            Meal.name,
+            PickupPoint.name,
+            MealPlan.id,
+            MealPlan.vendor_id,
+            MealPlan.daily_capacity,
+        )
         .join(Meal, Meal.id == MealSchedule.meal_id)
+        .join(Subscription, Subscription.id == MealSchedule.subscription_id)
+        .join(MealPlan, MealPlan.id == Subscription.meal_plan_id)
         .outerjoin(
             DeliveryBatchItem,
             DeliveryBatchItem.meal_schedule_id == MealSchedule.id,
@@ -275,7 +286,15 @@ def get_vendor_demand(
 
     rows = db.execute(stmt).all()
     grouped: dict[tuple, dict] = {}
-    for sched, meal_name, pickup_name in rows:
+    plan_meta: dict[tuple, dict[int, tuple[int | None, int | None]]] = {}
+    for (
+        sched,
+        meal_name,
+        pickup_name,
+        plan_id,
+        plan_vendor_id,
+        plan_daily_cap,
+    ) in rows:
         key = (sched.scheduled_date, sched.meal_type, sched.meal_id)
         if key not in grouped:
             grouped[key] = {
@@ -289,12 +308,18 @@ def get_vendor_demand(
                 "cancelled_count": 0,
                 "missed_count": 0,
                 "total_count": 0,
+                "pending_preparation_count": 0,
+                "daily_capacity": None,
+                "capacity_utilization_pct": None,
                 "pickup_point_name": pickup_name,
             }
+            plan_meta[key] = {}
+        plan_meta[key][plan_id] = (plan_vendor_id, plan_daily_cap)
         entry = grouped[key]
         entry["total_count"] += 1
         if sched.status == "scheduled":
             entry["scheduled_count"] += 1
+            entry["pending_preparation_count"] += 1
         elif sched.status == "collected":
             entry["collected_count"] += 1
         elif sched.status == "cancelled":
@@ -303,6 +328,18 @@ def get_vendor_demand(
             entry["missed_count"] += 1
         if not entry["pickup_point_name"] and pickup_name:
             entry["pickup_point_name"] = pickup_name
+
+    # Expose capacity only when the group maps unambiguously to a single vendor-owned plan
+    for key, entry in grouped.items():
+        plans_for_group = plan_meta[key]
+        if len(plans_for_group) == 1:
+            _, (p_vendor_id, p_cap) = next(iter(plans_for_group.items()))
+            if p_vendor_id == current_vendor.id and p_cap is not None:
+                entry["daily_capacity"] = p_cap
+                entry["capacity_utilization_pct"] = round(
+                    min(100.0, (entry["pending_preparation_count"] / p_cap) * 100),
+                    2,
+                )
 
     sorted_items = sorted(
         grouped.values(),

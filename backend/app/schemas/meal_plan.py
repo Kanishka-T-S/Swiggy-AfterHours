@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import date, datetime
 from decimal import Decimal
 from typing import Literal
 
@@ -6,7 +6,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from app.schemas.meal import FoodFormatLiteral, MealTypeLiteral
 
-DurationTypeLiteral = Literal["weekly", "monthly", "custom"]
+DurationTypeLiteral = Literal["daily", "weekly", "monthly", "custom"]
 
 
 class MealPlanCreateRequest(BaseModel):
@@ -23,6 +23,12 @@ class MealPlanCreateRequest(BaseModel):
         default=Decimal("80.00"), ge=0, le=100, max_digits=5, decimal_places=2
     )
     cutoff_hours_before_meal: int = Field(default=4, ge=0, le=72)
+    available_weekdays: list[int] = Field(default=[0, 1, 2, 3, 4, 5, 6], min_length=1)
+    daily_capacity: int | None = Field(default=None, ge=1)
+    max_subscribers: int | None = Field(default=None, ge=1)
+    is_published: bool = True
+    valid_from: date | None = None
+    valid_until: date | None = None
     is_active: bool = True
 
     @field_validator("name")
@@ -59,15 +65,22 @@ class MealPlanResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
     id: int
+    vendor_id: int | None = None
     name: str
     description: str | None
     duration_type: str
     duration_days: int
     included_meal_types: list[str]
     allowed_food_formats: list[str]
+    available_weekdays: list[int] = [0, 1, 2, 3, 4, 5, 6]
+    daily_capacity: int | None = None
+    max_subscribers: int | None = None
     price: Decimal
     absence_credit_percentage: Decimal
     cutoff_hours_before_meal: int
+    is_published: bool = True
+    valid_from: date | None = None
+    valid_until: date | None = None
     is_active: bool
     created_at: datetime
     updated_at: datetime

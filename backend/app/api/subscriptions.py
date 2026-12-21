@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, Body, Depends, HTTPException, Query, status
 from sqlalchemy.orm import Session
 
 from app.core.deps import get_current_student
@@ -8,12 +8,17 @@ from app.models.subscription import Subscription
 from app.schemas.subscription import (
     ScheduleGenerationResponse,
     SubscriptionCreateRequest,
+    SubscriptionRenewRequest,
     SubscriptionResponse,
 )
 from app.services.subscription_service import (
+    cancel_subscription,
     create_subscription,
     generate_schedules_for_subscription,
     list_student_subscriptions,
+    pause_subscription,
+    renew_subscription,
+    resume_subscription,
 )
 
 router = APIRouter(prefix="/subscriptions", tags=["Subscriptions"])
@@ -73,3 +78,44 @@ def generate_schedules_endpoint(
         created_count=created_count,
         total_schedules=total_schedules,
     )
+
+
+@router.post("/{subscription_id}/pause", response_model=SubscriptionResponse)
+def pause_my_subscription(
+    subscription_id: int,
+    current_student: Student = Depends(get_current_student),
+    db: Session = Depends(get_db),
+):
+    return pause_subscription(db, current_student, subscription_id)
+
+
+@router.post("/{subscription_id}/resume", response_model=SubscriptionResponse)
+def resume_my_subscription(
+    subscription_id: int,
+    current_student: Student = Depends(get_current_student),
+    db: Session = Depends(get_db),
+):
+    return resume_subscription(db, current_student, subscription_id)
+
+
+@router.post("/{subscription_id}/cancel", response_model=SubscriptionResponse)
+def cancel_my_subscription(
+    subscription_id: int,
+    current_student: Student = Depends(get_current_student),
+    db: Session = Depends(get_db),
+):
+    return cancel_subscription(db, current_student, subscription_id)
+
+
+@router.post(
+    "/{subscription_id}/renew",
+    response_model=SubscriptionResponse,
+    status_code=status.HTTP_201_CREATED,
+)
+def renew_my_subscription(
+    subscription_id: int,
+    payload: SubscriptionRenewRequest | None = Body(default=None),
+    current_student: Student = Depends(get_current_student),
+    db: Session = Depends(get_db),
+):
+    return renew_subscription(db, current_student, subscription_id, payload)

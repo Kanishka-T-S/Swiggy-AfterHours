@@ -80,22 +80,22 @@ class TestPhase1FIntegration(DatabaseTestCase):
         ).json()["access_token"]
         s_h = {"Authorization": f"Bearer {s_token}"}
 
-        today = date.today()
+        target_date = datetime.now(IST).date() + timedelta(days=1)
         self.client.post(
             "/api/v1/subscriptions",
             json={
                 "meal_plan_id": plan["id"],
                 "selected_meal_types": ["lunch"],
                 "preferred_food_format": "ready_to_eat",
-                "start_date": today.isoformat(),
+                "start_date": target_date.isoformat(),
             },
             headers=s_h,
         )
         schedules = self.client.get("/api/v1/schedules/me", headers=s_h).json()
-        return admin_h, v_h, s_h, vendor, meal, schedules, today
+        return admin_h, v_h, s_h, vendor, meal, schedules, target_date
 
     def test_voting_feedback_dashboards_and_delivery_batches(self):
-        admin_h, v_h, s_h, vendor, meal, schedules, today = self._bootstrap()
+        admin_h, v_h, s_h, vendor, meal, schedules, target_date = self._bootstrap()
 
         # 1. Menu Voting & Duplicate Vote Prevention
         deadline = (datetime.now(IST) + timedelta(days=2)).isoformat()
@@ -103,7 +103,7 @@ class TestPhase1FIntegration(DatabaseTestCase):
             "/api/v1/polls",
             json={
                 "title": "Next Week Lunch Poll",
-                "week_start_date": (today + timedelta(days=7)).isoformat(),
+                "week_start_date": (target_date + timedelta(days=7)).isoformat(),
                 "voting_deadline": deadline,
                 "options": [
                     {"option_name": "Quinoa Salad", "meal_type": "lunch", "meal_id": meal["id"]},
@@ -144,7 +144,7 @@ class TestPhase1FIntegration(DatabaseTestCase):
             json={
                 "vendor_id": vendor["id"],
                 "pickup_point_id": pickup["id"],
-                "delivery_date": today.isoformat(),
+                "delivery_date": target_date.isoformat(),
                 "meal_type": "lunch",
             },
             headers=v_h,
