@@ -13,7 +13,11 @@ from app.models.meal_schedule import MealSchedule
 from app.models.student import Student
 from app.models.subscription import Subscription
 from app.models.vendor import Vendor
-from app.schemas.subscription import SubscriptionCreateRequest, SubscriptionRenewRequest
+from app.schemas.subscription import (
+    MealScheduleResponse,
+    SubscriptionCreateRequest,
+    SubscriptionRenewRequest,
+)
 
 MEAL_SERVICE_TIMES: dict[str, time] = {
     "breakfast": time(8, 0),
@@ -437,22 +441,88 @@ def list_student_schedules(
     status_filter: str | None = None,
     from_date: date | None = None,
     to_date: date | None = None,
+    subscription_id: int | None = None,
+    sort_order: str = "asc",
     skip: int = 0,
     limit: int = 100,
-) -> list[MealSchedule]:
-    stmt = select(MealSchedule).where(MealSchedule.student_id == student_id)
+) -> list[MealScheduleResponse]:
+    if from_date is not None and to_date is not None and from_date > to_date:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="from_date cannot be after to_date.",
+        )
+
+    stmt = (
+        select(
+            MealSchedule,
+            Meal.name,
+            Meal.food_format,
+            Vendor.name,
+            Subscription.meal_plan_id,
+            MealPlan.name,
+            Subscription.status,
+        )
+        .join(Subscription, Subscription.id == MealSchedule.subscription_id)
+        .outerjoin(Meal, Meal.id == MealSchedule.meal_id)
+        .outerjoin(Vendor, Vendor.id == MealSchedule.vendor_id)
+        .outerjoin(MealPlan, MealPlan.id == Subscription.meal_plan_id)
+        .where(MealSchedule.student_id == student_id)
+    )
+    if subscription_id is not None:
+        stmt = stmt.where(MealSchedule.subscription_id == subscription_id)
     if status_filter is not None:
         stmt = stmt.where(MealSchedule.status == status_filter)
     if from_date is not None:
         stmt = stmt.where(MealSchedule.scheduled_date >= from_date)
     if to_date is not None:
         stmt = stmt.where(MealSchedule.scheduled_date <= to_date)
-    stmt = (
-        stmt.order_by(MealSchedule.scheduled_date, MealSchedule.scheduled_datetime)
-        .offset(skip)
-        .limit(limit)
-    )
-    return list(db.scalars(stmt).all())
+
+    if sort_order == "desc":
+        order_clauses = (
+            MealSchedule.scheduled_date.desc(),
+            MealSchedule.scheduled_datetime.desc(),
+            MealSchedule.id.desc(),
+        )
+    else:
+        order_clauses = (
+            MealSchedule.scheduled_date.asc(),
+            MealSchedule.scheduled_datetime.asc(),
+            MealSchedule.id.asc(),
+        )
+
+    rows = db.execute(stmt.order_by(*order_clauses).offset(skip).limit(limit)).all()
+    return [
+        MealScheduleResponse(
+            id=sched.id,
+            subscription_id=sched.subscription_id,
+            student_id=sched.student_id,
+            meal_id=sched.meal_id,
+            vendor_id=sched.vendor_id,
+            scheduled_date=sched.scheduled_date,
+            meal_type=sched.meal_type,
+            scheduled_datetime=sched.scheduled_datetime,
+            cutoff_datetime=sched.cutoff_datetime,
+            unit_price=sched.unit_price,
+            status=sched.status,
+            meal_name=meal_name,
+            food_format=food_format,
+            vendor_name=vendor_name,
+            meal_plan_id=meal_plan_id,
+            meal_plan_name=meal_plan_name,
+            subscription_status=sub_status,
+            created_at=sched.created_at,
+            updated_at=sched.updated_at,
+        )
+        for (
+            sched,
+            meal_name,
+            food_format,
+            vendor_name,
+            meal_plan_id,
+            meal_plan_name,
+            sub_status,
+        ) in rows
+    ]
 
 
 def pause_subscription(

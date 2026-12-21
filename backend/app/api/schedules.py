@@ -1,4 +1,5 @@
 from datetime import date
+from typing import Literal
 
 from fastapi import APIRouter, Depends, Query
 from sqlalchemy.orm import Session
@@ -17,6 +18,8 @@ def list_my_schedules(
     status: str | None = None,
     from_date: date | None = None,
     to_date: date | None = None,
+    subscription_id: int | None = Query(default=None, ge=1),
+    sort_order: Literal["asc", "desc"] = Query(default="asc"),
     skip: int = Query(default=0, ge=0),
     limit: int = Query(default=100, ge=1, le=200),
     current_student: Student = Depends(get_current_student),
@@ -28,6 +31,8 @@ def list_my_schedules(
         status_filter=status,
         from_date=from_date,
         to_date=to_date,
+        subscription_id=subscription_id,
+        sort_order=sort_order,
         skip=skip,
         limit=limit,
     )

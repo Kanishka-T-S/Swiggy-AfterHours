@@ -86,6 +86,12 @@ class MealScheduleResponse(BaseModel):
     cutoff_datetime: datetime
     unit_price: Decimal
     status: str
+    meal_name: str | None = None
+    food_format: str | None = None
+    vendor_name: str | None = None
+    meal_plan_id: int | None = None
+    meal_plan_name: str | None = None
+    subscription_status: str | None = None
     created_at: datetime
     updated_at: datetime
 

@@ -6,6 +6,7 @@ from sqlalchemy import (
     Date,
     DateTime,
     ForeignKey,
+    Index,
     Integer,
     Numeric,
     String,
@@ -37,6 +38,11 @@ class MealSchedule(Base):
             "scheduled_date",
             "meal_type",
             name="uq_meal_schedules_sub_date_type",
+        ),
+        Index(
+            "ix_meal_schedules_student_scheduled_date",
+            "student_id",
+            "scheduled_date",
         ),
     )
 
