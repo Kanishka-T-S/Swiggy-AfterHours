@@ -13,6 +13,7 @@ from app.api.delivery import router as delivery_router
 from app.api.feedback import router as feedback_router
 from app.api.meal_plans import router as meal_plans_router
 from app.api.meals import router as meals_router
+from app.api.payments import router as payments_router
 from app.api.polls import router as polls_router
 from app.api.schedules import router as schedules_router
 from app.api.students import router as students_router
@@ -38,6 +39,7 @@ app.include_router(vendors_router, prefix=settings.api_v1_prefix)
 app.include_router(meals_router, prefix=settings.api_v1_prefix)
 app.include_router(meal_plans_router, prefix=settings.api_v1_prefix)
 app.include_router(subscriptions_router, prefix=settings.api_v1_prefix)
+app.include_router(payments_router, prefix=settings.api_v1_prefix)
 app.include_router(schedules_router, prefix=settings.api_v1_prefix)
 app.include_router(absences_router, prefix=settings.api_v1_prefix)
 app.include_router(wallet_router, prefix=settings.api_v1_prefix)

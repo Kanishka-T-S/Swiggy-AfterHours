@@ -99,6 +99,7 @@ function RenewSubscriptionForm({
       : availableFormats[0] ?? "ready_to_eat"
   );
   const [submitting, setSubmitting] = useState(false);
+  const [requirePayment, setRequirePayment] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const inFlightRef = useRef(false);
 
@@ -174,7 +175,7 @@ function RenewSubscriptionForm({
           selected_meal_types: selectedMealTypes,
           selected_weekdays: validWeekdays,
           preferred_food_format: preferredFormat,
-          require_payment: false,
+          require_payment: requirePayment,
         },
         accessToken
       );
@@ -360,6 +361,19 @@ function RenewSubscriptionForm({
             ))}
           </select>
         </div>
+
+        <label className="flex items-center gap-2 rounded-xl border border-border bg-surface-muted/40 px-3 py-2 text-xs text-stone-700 cursor-pointer">
+          <input
+            type="checkbox"
+            checked={requirePayment}
+            onChange={(e) => setRequirePayment(e.target.checked)}
+            className="h-4 w-4 rounded border-border accent-brand"
+          />
+          <span>
+            Require Demo Payment before activating (complete in Billing &amp;
+            Payments)
+          </span>
+        </label>
 
         <div className="flex items-center justify-end gap-2 pt-2">
           <Button

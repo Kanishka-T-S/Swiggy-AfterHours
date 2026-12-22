@@ -13,6 +13,7 @@ class SubscriptionCreateRequest(BaseModel):
     selected_weekdays: list[int] | None = Field(default=None, min_length=1)
     preferred_food_format: FoodFormatLiteral = "ready_to_eat"
     start_date: date
+    require_payment: bool = False
 
     @field_validator("selected_meal_types")
     @classmethod

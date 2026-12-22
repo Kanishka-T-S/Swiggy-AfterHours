@@ -8,6 +8,7 @@ const statusToneMap: Record<string, BadgeTone> = {
   credited: "success",
   completed: "success",
   approved: "success",
+  succeeded: "success",
   scheduled: "brand",
   planned: "brand",
   preparing: "brand",
@@ -19,7 +20,9 @@ const statusToneMap: Record<string, BadgeTone> = {
   inactive: "neutral",
   expired: "neutral",
   missed: "danger",
+  failed: "danger",
   rejected: "danger",
+  refunded: "neutral",
 };
 
 const toneClasses: Record<BadgeTone, string> = {

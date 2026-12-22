@@ -5,6 +5,7 @@ import {
   CalendarCheck,
   CalendarDays,
   CalendarOff,
+  CreditCard,
   History,
   LayoutDashboard,
   MessageSquare,
@@ -52,6 +53,12 @@ export const STUDENT_NAV_ITEMS: NavItem[] = [
     href: "/wallet",
     icon: Wallet,
     description: "Meal credits and ledger transactions",
+  },
+  {
+    label: "Billing & Payments",
+    href: "/payments",
+    icon: CreditCard,
+    description: "Demo payments, retries, and billing history",
   },
   {
     label: "Absences",

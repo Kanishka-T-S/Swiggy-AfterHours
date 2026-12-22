@@ -398,6 +398,9 @@ def create_subscription(
         Decimal("0.01"), rounding=ROUND_HALF_UP
     )
 
+    new_status = "pending_payment" if payload.require_payment else "active"
+    new_payment_status = "pending" if payload.require_payment else "not_required"
+
     subscription = Subscription(
         student_id=student.id,
         vendor_id=derived_vendor_id,
@@ -408,9 +411,15 @@ def create_subscription(
         start_date=payload.start_date,
         end_date=end_date,
         total_price=total_price,
-        payment_status="not_required",
-        status="active",
+        payment_status=new_payment_status,
+        status=new_status,
     )
+    if payload.require_payment:
+        db.add(subscription)
+        db.commit()
+        db.refresh(subscription)
+        return subscription
+
     try:
         db.add(subscription)
         db.flush()

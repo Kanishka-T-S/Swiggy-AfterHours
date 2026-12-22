@@ -313,8 +313,9 @@ describe("Phase 3B Meal Plans Discovery & Subscription Creation", () => {
         screen.getByText("Overlapping active subscription exists.")
       ).toBeInTheDocument();
     });
+    expect(mockPush).not.toHaveBeenCalled();
 
-    // Second submit -> pending_payment response
+    // Second submit -> pending_payment response redirects to /payments
     fireEvent.click(
       screen.getByRole("button", { name: "Confirm Subscription" })
     );
@@ -329,15 +330,17 @@ describe("Phase 3B Meal Plans Discovery & Subscription Creation", () => {
         },
         "student-jwt"
       );
-      expect(
-        screen.getByText("Payment Pending — Subscription Not Yet Active")
-      ).toBeInTheDocument();
+      expect(mockPush).toHaveBeenCalledWith("/payments");
     });
     expect(
       screen.queryByText("Subscription Activated")
     ).not.toBeInTheDocument();
+    expect(
+      screen.queryByText("Payment Pending — Subscription Not Yet Active")
+    ).not.toBeInTheDocument();
 
     unmount();
+    mockPush.mockReset();
 
     // Active response
     createSpy.mockResolvedValueOnce({
@@ -364,6 +367,47 @@ describe("Phase 3B Meal Plans Discovery & Subscription Creation", () => {
 
     await waitFor(() => {
       expect(screen.getByText("Subscription Activated")).toBeInTheDocument();
+    });
+    expect(mockPush).not.toHaveBeenCalled();
+
+    unmount();
+    mockPush.mockReset();
+
+    // Require demo payment checked -> sends require_payment: true and redirects to /payments
+    createSpy.mockResolvedValueOnce(pendingSub);
+    render(
+      <MockStudentAuthProvider>
+        <MealPlanDetailContent />
+      </MockStudentAuthProvider>
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText("Weekday Lunch Plan")).toBeInTheDocument();
+    });
+
+    fireEvent.change(screen.getByLabelText("Start Date"), {
+      target: { value: "2026-12-21" },
+    });
+    fireEvent.click(
+      screen.getByLabelText(/Require demo payment before activation/i)
+    );
+    fireEvent.click(
+      screen.getByRole("button", { name: "Confirm Subscription" })
+    );
+
+    await waitFor(() => {
+      expect(createSpy).toHaveBeenLastCalledWith(
+        {
+          meal_plan_id: 10,
+          selected_meal_types: ["lunch"],
+          selected_weekdays: [0, 1, 2, 3, 4],
+          preferred_food_format: "ready_to_eat",
+          start_date: "2026-12-21",
+          require_payment: true,
+        },
+        "student-jwt"
+      );
+      expect(mockPush).toHaveBeenCalledWith("/payments");
     });
   });
 });

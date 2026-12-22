@@ -119,6 +119,7 @@ export function MealPlanDetailContent() {
   const [preferredFormat, setPreferredFormat] =
     useState<FoodFormat>("ready_to_eat");
   const [startDate, setStartDate] = useState<string>(getTodayIso);
+  const [requirePayment, setRequirePayment] = useState(false);
 
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
@@ -286,9 +287,14 @@ export function MealPlanDetailContent() {
           selected_weekdays: validSelectedWeekdays,
           preferred_food_format: preferredFormat,
           start_date: startDate,
+          ...(requirePayment ? { require_payment: true } : {}),
         },
         accessToken
       );
+      if (sub.status === "pending_payment") {
+        router.push("/payments");
+        return;
+      }
       setCreatedSub(sub);
     } catch (err) {
       setSubmitError(
@@ -525,8 +531,22 @@ export function MealPlanDetailContent() {
                           </p>
                         </div>
                       </div>
+                      {createdSub.status === "pending_payment" && (
+                        <Link href="/payments" className="block">
+                          <Button variant="primary" className="w-full">
+                            Pay Now (Demo)
+                          </Button>
+                        </Link>
+                      )}
                       <Link href="/subscription" className="block">
-                        <Button variant="primary" className="w-full">
+                        <Button
+                          variant={
+                            createdSub.status === "pending_payment"
+                              ? "outline"
+                              : "primary"
+                          }
+                          className="w-full"
+                        >
                           View My Subscription
                         </Button>
                       </Link>
@@ -654,6 +674,22 @@ export function MealPlanDetailContent() {
                         onChange={(e) => setStartDate(e.target.value)}
                         required
                       />
+
+                      <label className="flex items-start gap-2.5 rounded-xl border border-border bg-surface p-3 text-xs text-stone-700 cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={requirePayment}
+                          onChange={(e) => setRequirePayment(e.target.checked)}
+                          className="mt-0.5 h-4 w-4 rounded border-border accent-brand"
+                        />
+                        <span>
+                          <span className="font-medium text-foreground block">
+                            Require demo payment before activation
+                          </span>
+                          Starts as pending payment; schedules are generated
+                          after completing demo checkout on the Billing page.
+                        </span>
+                      </label>
 
                       <div className="rounded-xl bg-surface-muted p-3.5 flex items-center justify-between">
                         <span className="text-xs font-medium text-stone-600">

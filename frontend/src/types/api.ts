@@ -229,6 +229,7 @@ export interface SubscriptionCreateRequest {
   selected_weekdays?: number[];
   preferred_food_format: FoodFormat;
   start_date: string;
+  require_payment?: boolean;
 }
 
 export interface SubscriptionRenewRequest {
@@ -861,4 +862,46 @@ export interface VendorCustomerDetailResponse {
   schedules: VendorOrderItem[];
   total_schedules: number;
   notes: VendorCustomerNote[];
+}
+
+export type DemoPaymentMethod = "demo_upi" | "demo_card";
+export type PaymentRecordStatus = "pending" | "succeeded" | "failed" | "refunded";
+
+export interface PaymentInitiateRequest {
+  subscription_id: number;
+  payment_method: DemoPaymentMethod;
+}
+
+export interface DemoPaymentFailRequest {
+  failure_reason?: string;
+}
+
+export interface SubscriptionPayment {
+  id: number;
+  subscription_id: number;
+  student_id: number;
+  meal_plan_id: number | null;
+  meal_plan_name: string | null;
+  subscription_status: SubscriptionStatus | string | null;
+  amount: string;
+  currency: string;
+  payment_method: string;
+  payment_mode: string;
+  payment_status: PaymentRecordStatus;
+  payment_reference: string;
+  failure_reason: string | null;
+  paid_at: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface StudentPaymentHistoryResponse {
+  items: SubscriptionPayment[];
+  total: number;
+  total_succeeded_count: number;
+  total_pending_count: number;
+  total_failed_count: number;
+  total_refunded_count: number;
+  skip: number;
+  limit: number;
 }

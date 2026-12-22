@@ -687,11 +687,18 @@ export function StudentDashboard() {
                         is awaiting payment confirmation.
                       </p>
                     </div>
-                    <Link href="/subscription">
-                      <Button variant="outline" size="sm">
-                        View Subscription
-                      </Button>
-                    </Link>
+                    <div className="flex flex-wrap gap-2">
+                      <Link href="/payments">
+                        <Button variant="primary" size="sm">
+                          Pay Now (Demo)
+                        </Button>
+                      </Link>
+                      <Link href="/subscription">
+                        <Button variant="outline" size="sm">
+                          View Subscription
+                        </Button>
+                      </Link>
+                    </div>
                   </li>
                 );
               })}

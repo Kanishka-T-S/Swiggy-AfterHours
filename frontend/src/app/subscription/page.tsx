@@ -274,7 +274,10 @@ export function SubscriptionContent() {
     await refreshSubscriptionsAndSchedules();
     setActionBanner({
       tone: "success",
-      message: `Subscription #${renewed.id} created (renewed from #${previous.id}) for ${renewed.start_date} to ${renewed.end_date}.`,
+      message:
+        renewed.status === "pending_payment"
+          ? `Subscription #${renewed.id} created as pending payment (renewed from #${previous.id}). Complete demo payment in Billing & Payments.`
+          : `Subscription #${renewed.id} created (renewed from #${previous.id}) for ${renewed.start_date} to ${renewed.end_date}.`,
     });
   }
 
@@ -409,6 +412,13 @@ export function SubscriptionContent() {
                       ₹{Number(sub.total_price).toFixed(2)}
                     </p>
                     <div className="flex flex-wrap gap-2">
+                      {sub.status === "pending_payment" && (
+                        <Link href="/payments">
+                          <Button variant="primary" size="sm">
+                            Pay Now (Demo)
+                          </Button>
+                        </Link>
+                      )}
                       {sub.status === "active" && (
                         <Button
                           variant="outline"
